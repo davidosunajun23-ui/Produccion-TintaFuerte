@@ -9,28 +9,22 @@
   <style>
     .modal-backdrop { background-color: rgba(0,0,0,0.8); }
 
-    /* ESTILOS DE IMPRESIÓN */
+    @keyframes destelloFicha {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.9); border-color: #38bdf8; transform: scale(1.015); }
+      70% { box-shadow: 0 0 0 14px rgba(56, 189, 248, 0); border-color: #38bdf8; transform: scale(1.015); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); transform: scale(1); }
+    }
+    .ficha-resaltada {
+      animation: destelloFicha 1.6s ease-out 2;
+      border-color: #38bdf8 !important;
+    }
+
     @media print {
-      @page {
-        size: letter portrait;
-        margin: 10mm;
-      }
-      html, body {
-        background: #fff !important;
-        color: #000 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      header, main, #modal-nuevo-pedido, #modal-editar-pedido, #modal-gestionar-prendas, #modal-pagos, #modal-zoom, #modal-catalogo {
-        display: none !important;
-      }
-      #area-impresion-taller, #modal-stock-general {
-        background: #fff !important;
-        color: #000 !important;
-      }
-      .no-print {
-        display: none !important;
-      }
+      @page { size: letter portrait; margin: 10mm; }
+      html, body { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important; }
+      header, main, #modal-nuevo-pedido, #modal-editar-pedido, #modal-gestionar-prendas, #modal-pagos, #modal-zoom, #modal-catalogo { display: none !important; }
+      #area-impresion-taller, #modal-stock-general { background: #fff !important; color: #000 !important; }
+      .no-print { display: none !important; }
     }
   </style>
 </head>
@@ -59,6 +53,9 @@
         </button>
         <button id="btn-tab-mostrador" onclick="cambiarVista('mostrador')" class="px-4 py-2 rounded-lg font-bold transition flex items-center gap-2 text-slate-400 hover:text-white">
           <i class="fa-solid fa-cash-register"></i> Mostrador & Pagos
+        </button>
+        <button id="btn-tab-calendario" onclick="cambiarVista('calendario')" class="px-4 py-2 rounded-lg font-bold transition flex items-center gap-2 text-slate-400 hover:text-white">
+          <i class="fa-regular fa-calendar-days"></i> Calendario de Producción
         </button>
       </div>
 
@@ -118,20 +115,17 @@
             <p class="text-xs text-slate-400">Sincronización multi-dispositivo de anticipos, abonos y prendas</p>
           </div>
 
-          <!-- BOTÓN 1: STOCK PENDIENTE GENERAL (PIEZAS TOTALES) -->
           <button onclick="abrirModalStockGeneral()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/50 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition" title="Ver lista consolidada de todas las piezas por comprar">
             <i class="fa-solid fa-boxes-packing text-amber-400"></i> Stock Pendiente General
             <span id="badge-piezas-pendientes" class="bg-amber-500 text-slate-900 px-1.5 py-0.2 rounded-full font-black text-[10px]">0</span>
           </button>
 
-          <!-- BOTÓN 2: PEDIDOS POR SURTIR (ÓRDENES ÚNICAS + FILTRO RÁPIDO) -->
           <button id="btn-filtro-pedidos-surtir" onclick="toggleFiltroPedidosPorSurtir()" class="bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/50 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition" title="Filtrar tabla para ver solo los pedidos que tienen prendas pendientes">
             <i class="fa-solid fa-clipboard-list text-sky-400"></i> Pedidos por Surtir
             <span id="badge-pedidos-pendientes" class="bg-sky-500 text-slate-950 px-1.5 py-0.2 rounded-full font-black text-[10px]">0</span>
           </button>
         </div>
 
-        <!-- FILTROS Y BUSCADOR INTELIGENTE -->
         <div class="flex items-center flex-wrap gap-2.5">
           <div class="relative min-w-[240px]">
             <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
@@ -139,7 +133,6 @@
             <button id="btn-limpiar-busqueda" onclick="limpiarBuscador()" class="hidden absolute right-2.5 top-2 text-slate-400 hover:text-white text-xs">&times;</button>
           </div>
 
-          <!-- SUBPESTAÑAS DE MOSTRADOR -->
           <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700 text-xs font-bold">
             <button id="btn-subtab-activos" onclick="cambiarSubtabMostrador('activos')" class="px-3.5 py-1.5 rounded-lg transition flex items-center gap-2 bg-blue-600 text-white shadow">
               <span>Activos</span>
@@ -153,7 +146,6 @@
         </div>
       </div>
 
-      <!-- BANNER INDICADOR DE FILTRO POR SURTIR ACTIVO -->
       <div id="banner-filtro-surtir" class="hidden mb-3 bg-sky-950/50 border border-sky-500/50 rounded-xl px-4 py-2 flex items-center justify-between text-xs">
         <span class="text-sky-300 font-semibold flex items-center gap-2">
           <i class="fa-solid fa-filter text-sky-400"></i> Mostrando únicamente los pedidos con prendas pendientes por surtir
@@ -185,11 +177,86 @@
       </div>
     </section>
 
+    <!-- ========================================== -->
+    <!-- VISTA CALENDARIO DE PRODUCCIÓN -->
+    <!-- ========================================== -->
+    <section id="vista-calendario" class="hidden">
+      <div class="flex flex-wrap justify-between items-center gap-4 mb-5">
+        <!-- SUBPESTAÑAS DE LÍNEA DE PRODUCCIÓN -->
+        <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700 text-xs font-bold shadow">
+          <button id="btn-linea-dtf" onclick="cambiarLineaCalendario('dtf')" class="px-4 py-2 rounded-lg transition flex items-center gap-2 bg-emerald-600/25 text-emerald-300 border border-emerald-500/50 shadow">
+            <i class="fa-solid fa-print"></i> LÍNEA DTF Y DTG
+          </button>
+          <button id="btn-linea-bordado" onclick="cambiarLineaCalendario('bordado')" class="px-4 py-2 rounded-lg transition flex items-center gap-2 text-slate-400 hover:text-white border border-transparent">
+            <i class="fa-solid fa-spool text-amber-400"></i> LÍNEA BORDADOS
+          </button>
+        </div>
+
+        <!-- NAVEGADOR DE MES Y CONTADOR MENSUAL -->
+        <div class="flex items-center flex-wrap gap-3">
+          <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl px-2 py-1 shadow">
+            <button onclick="cambiarMesCalendario(-1)" class="p-1.5 text-slate-400 hover:text-white transition" title="Mes anterior">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <span id="cal-titulo-mes" class="px-4 font-black text-base text-white capitalize min-w-[165px] text-center">Noviembre 2026</span>
+            <button onclick="cambiarMesCalendario(1)" class="p-1.5 text-slate-400 hover:text-white transition" title="Mes siguiente">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+
+          <button onclick="irAHoyCalendario()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3 py-2 rounded-xl text-xs font-bold shadow transition">
+            Hoy
+          </button>
+
+          <span id="cal-badge-total-mes" class="bg-blue-500/20 text-blue-300 border border-blue-500/40 text-xs px-3.5 py-2 rounded-full font-bold">
+            0 prendas este mes
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- CUADRÍCULA DE 7 COLUMNAS (LUN A DOM) -->
+        <div class="lg:col-span-9 bg-slate-800 rounded-2xl border border-slate-700 overflow-hidden shadow-xl">
+          <div class="grid grid-cols-7 bg-slate-900/90 border-b border-slate-700 text-center py-2.5 text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <div>Lun</div>
+            <div>Mar</div>
+            <div>Mié</div>
+            <div>Jue</div>
+            <div>Vie</div>
+            <div>Sáb</div>
+            <div>Dom</div>
+          </div>
+          <div id="cal-grid-dias" class="grid grid-cols-7 divide-x divide-y divide-slate-700/70 bg-slate-900/40"></div>
+        </div>
+
+        <!-- PANEL LATERAL DERECHO -->
+        <div class="lg:col-span-3 space-y-4">
+          <div class="bg-slate-800 rounded-2xl border border-slate-700 p-4 shadow-xl">
+            <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-700">
+              <h3 class="text-xs font-black text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i class="fa-regular fa-clipboard"></i> Por Programar (Sin fecha)
+              </h3>
+              <span id="cal-count-sin-fecha" class="bg-amber-500/20 text-amber-300 text-[10px] font-black px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="cal-lista-sin-fecha" class="space-y-1.5 max-h-64 overflow-y-auto text-xs"></div>
+          </div>
+
+          <div class="bg-slate-800 rounded-2xl border border-slate-700 p-4 shadow-xl">
+            <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-700">
+              <h3 class="text-xs font-black text-rose-400 uppercase tracking-wider flex items-center gap-1.5">
+                <i class="fa-solid fa-triangle-exclamation"></i> Checar Diseños
+              </h3>
+              <span id="cal-count-sin-diseno" class="bg-rose-500/20 text-rose-300 text-[10px] font-black px-2 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="cal-lista-sin-diseno" class="space-y-1.5 max-h-64 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
-  <!-- ========================================== -->
   <!-- MODAL: REGISTRAR NUEVO PEDIDO -->
-  <!-- ========================================== -->
   <div id="modal-nuevo-pedido" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center hidden p-4">
     <div class="bg-slate-800 border border-slate-700 w-full max-w-3xl rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center pb-3 border-b border-slate-700 mb-4">
@@ -215,8 +282,7 @@
           <div>
             <label class="block font-semibold text-slate-400 mb-1">Técnica *</label>
             <div class="flex gap-1.5">
-              <select id="input-tecnica" onchange="verificarNuevaTecnica(this)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white font-semibold">
-              </select>
+              <select id="input-tecnica" onchange="verificarNuevaTecnica(this)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white font-semibold"></select>
               <button type="button" onclick="pedirNuevaTecnica('input-tecnica')" class="px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-sky-400 font-bold text-sm shadow" title="Agregar nueva técnica">+</button>
             </div>
           </div>
@@ -226,7 +292,6 @@
           </div>
         </div>
 
-        <!-- ESTRUCTURA MODULAR CON BUSCADOR DE PRENDAS -->
         <div class="bg-slate-900/90 p-3 rounded-xl border border-slate-700 space-y-2.5">
           <div class="flex justify-between items-center">
             <span class="font-bold text-blue-300 flex items-center gap-1.5">
@@ -272,7 +337,6 @@
           </div>
         </div>
 
-        <!-- MOCKUPS (HASTA 6) -->
         <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-700">
           <div class="flex justify-between items-center mb-1">
             <label class="font-semibold text-blue-400">
@@ -284,7 +348,6 @@
           <div id="preview-container" class="flex flex-wrap gap-2 mt-2 empty:hidden"></div>
         </div>
 
-        <!-- FINANZAS Y COMPROBANTE DE ANTICIPO -->
         <div class="bg-slate-900 p-3 rounded-xl border border-slate-700 space-y-2.5">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
             <div>
@@ -327,9 +390,7 @@
     </div>
   </div>
 
-  <!-- ========================================== -->
-  <!-- MODAL: EDITAR PEDIDO / MOCKUPS / TALLAS -->
-  <!-- ========================================== -->
+  <!-- MODAL: EDITAR PEDIDO -->
   <div id="modal-editar-pedido" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center hidden p-4">
     <div class="bg-slate-800 border border-slate-700 w-full max-w-3xl rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center pb-3 border-b border-slate-700 mb-4">
@@ -360,8 +421,7 @@
           <div>
             <label class="block font-semibold text-slate-400 mb-1">Técnica *</label>
             <div class="flex gap-1.5">
-              <select id="edit-tecnica" onchange="verificarNuevaTecnica(this)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white font-semibold">
-              </select>
+              <select id="edit-tecnica" onchange="verificarNuevaTecnica(this)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white font-semibold"></select>
               <button type="button" onclick="pedirNuevaTecnica('edit-tecnica')" class="px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-sky-400 font-bold text-sm shadow" title="Agregar nueva técnica">+</button>
             </div>
           </div>
@@ -371,7 +431,6 @@
           </div>
         </div>
 
-        <!-- EDICIÓN MODULAR DE PRENDAS CON BUSCADOR -->
         <div class="bg-blue-950/20 border border-blue-500/40 p-3 rounded-xl space-y-2.5">
           <div class="flex justify-between items-center">
             <span class="font-bold text-blue-300 flex items-center gap-1.5">
@@ -417,7 +476,6 @@
           </div>
         </div>
 
-        <!-- GESTIÓN DE MOCKUPS EN EDICIÓN -->
         <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-700">
           <div class="flex justify-between items-center mb-1.5">
             <label class="font-semibold text-sky-400 flex items-center gap-1.5">
@@ -425,13 +483,10 @@
             </label>
             <span id="edit-contador-imagenes" class="text-[11px] text-slate-400">0 / 6</span>
           </div>
-
           <div id="edit-preview-container" class="flex flex-wrap gap-2 mb-2 empty:hidden"></div>
-
           <input type="file" id="edit-input-mockup" multiple accept="image/*" onchange="previsualizarSubidas(this, 'edit')" class="w-full text-slate-400 file:mr-4 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-600 file:text-white cursor-pointer">
         </div>
 
-        <!-- TOTAL EN EDICIÓN CON DECIMALES -->
         <div>
           <label class="block font-semibold text-slate-400 mb-1">Importe Total del Pedido ($)</label>
           <input type="number" step="any" id="edit-total" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white font-bold">
@@ -447,9 +502,7 @@
     </div>
   </div>
 
-  <!-- ========================================== -->
   <!-- MODAL: CATÁLOGO DE PRENDAS Y COLORES -->
-  <!-- ========================================== -->
   <div id="modal-catalogo" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center hidden p-4">
     <div class="bg-slate-800 border border-slate-700 w-full max-w-xl rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center pb-3 border-b border-slate-700 mb-4">
@@ -462,7 +515,6 @@
         <button onclick="cerrarModalCatalogo()" class="text-slate-400 hover:text-white text-xl">&times;</button>
       </div>
 
-      <!-- FORMULARIO AGREGAR / EDITAR PRENDA AL CATÁLOGO -->
       <form onsubmit="guardarItemCatalogo(event)" class="bg-slate-900 p-3.5 rounded-xl border border-slate-700 space-y-3 mb-4 text-xs">
         <input type="hidden" id="cat-id">
         <div>
@@ -481,7 +533,6 @@
         </div>
       </form>
 
-      <!-- LISTA DE PRENDAS REGISTRADAS -->
       <div class="space-y-2">
         <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Modelos Registrados en la Nube:</h4>
         <div id="lista-catalogo" class="space-y-2 max-h-56 overflow-y-auto">
@@ -495,9 +546,7 @@
     </div>
   </div>
 
-  <!-- ========================================== -->
-  <!-- MODAL: STOCK PENDIENTE GENERAL (RESUMEN AGRUPADO) -->
-  <!-- ========================================== -->
+  <!-- MODAL: STOCK PENDIENTE GENERAL -->
   <div id="modal-stock-general" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center hidden p-4">
     <div class="bg-slate-800 border border-slate-700 w-full max-w-4xl rounded-2xl p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center pb-3 border-b border-slate-700 mb-3 no-print">
@@ -531,9 +580,7 @@
     </div>
   </div>
 
-  <!-- ========================================== -->
-  <!-- MODAL: GESTIÓN DE ABONOS, PAGOS Y COMPROBANTES -->
-  <!-- ========================================== -->
+  <!-- MODAL: PAGOS -->
   <div id="modal-pagos" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center hidden p-4">
     <div class="bg-slate-800 border border-slate-700 w-full max-w-lg rounded-2xl p-5 shadow-2xl">
       <div class="flex justify-between items-center pb-3 border-b border-slate-700 mb-3">
@@ -605,9 +652,7 @@
     </div>
   </div>
 
-  <!-- ========================================== -->
-  <!-- MODAL: GESTIONAR STOCK INDIVIDUAL (POR ORDEN) -->
-  <!-- ========================================== -->
+  <!-- MODAL: GESTIONAR STOCK INDIVIDUAL -->
   <div id="modal-gestionar-prendas" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center hidden p-4">
     <div class="bg-slate-800 border border-slate-700 w-full max-w-2xl rounded-2xl p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center pb-3 border-b border-slate-700 mb-4">
@@ -622,7 +667,6 @@
 
       <div class="space-y-4 text-xs">
         <input type="hidden" id="modal-gestionar-id">
-
         <div id="modal-gestionar-barra-estado" class="p-3 rounded-xl border flex items-center justify-between"></div>
 
         <div>
@@ -648,7 +692,7 @@
     </div>
   </div>
 
-  <!-- HOJA DE TALLER: LISTA GENERAL DE PENDIENTES (IMPRESIÓN) -->
+  <!-- HOJA DE TALLER (IMPRESIÓN) -->
   <div id="area-impresion-taller" class="hidden font-sans">
     <div class="border-b-2 border-black pb-2 mb-3 flex justify-between items-center">
       <div>
@@ -690,20 +734,11 @@
     </div>
   </div>
 
-  <!-- FIREBASE SDK v10 (MODULAR) -->
+  <!-- FIREBASE SDK v10 -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { 
-      getFirestore, 
-      collection, 
-      onSnapshot, 
-      doc, 
-      setDoc, 
-      addDoc, 
-      updateDoc, 
-      deleteDoc, 
-      orderBy, 
-      query 
+    import {
+      getFirestore, collection, onSnapshot, doc, setDoc, addDoc, updateDoc, deleteDoc, orderBy, query
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -733,9 +768,16 @@
     let terminoBusquedaTaller = '';
     let variantesGestionEnCurso = [];
     let enfocarInputDisenoId = null;
+
+    // ESTADO DEL CALENDARIO MENSUAL
+    let lineaCalendarioActual = 'dtf'; // 'dtf' | 'bordado'
+    const hoyInit = new Date();
+    let calAnioActual = hoyInit.getFullYear();
+    let calMesActual = hoyInit.getMonth();
+
     const TALLAS_DISPONIBLES = ['2XCH', 'XCH', 'CH', 'M', 'G', 'XG', '2XG', '3XG', 'Unitalla'];
 
-    // OYENTE EN TIEMPO REAL: PEDIDOS
+    // OYENTE: PEDIDOS
     const qPedidos = query(pedidosRef, orderBy("creadoEn", "desc"));
     onSnapshot(qPedidos, (snapshot) => {
       pedidos = [];
@@ -757,44 +799,38 @@
       console.error("Error al sincronizar pedidos:", error);
     });
 
-    // OYENTE EN TIEMPO REAL: CATÁLOGO DE PRENDAS
-    const qCatalogo = query(catalogoRef);
-    onSnapshot(qCatalogo, (snapshot) => {
+    // OYENTE: CATÁLOGO
+    onSnapshot(query(catalogoRef), (snapshot) => {
       catalogo = [];
       snapshot.forEach((docSnap) => {
         catalogo.push({ id: docSnap.id, ...docSnap.data() });
       });
-
       if (catalogo.length === 0 && snapshot.metadata.fromCache === false) {
         inicializarCatalogoBase();
       } else {
         renderizarListaCatalogo();
       }
-    }, (error) => {
-      console.error("Error al sincronizar catálogo:", error);
     });
 
-    // OYENTE EN TIEMPO REAL: TÉCNICAS
-    const qTecnicas = query(tecnicasRef);
-    onSnapshot(qTecnicas, (snapshot) => {
+    // OYENTE: TÉCNICAS
+    onSnapshot(query(tecnicasRef), (snapshot) => {
       tecnicas = [];
       snapshot.forEach((docSnap) => {
         tecnicas.push({ id: docSnap.id, ...docSnap.data() });
       });
-
       if (tecnicas.length === 0 && snapshot.metadata.fromCache === false) {
         inicializarTecnicasBase();
       } else {
         actualizarSelectsTecnicas();
       }
-    }, (error) => {
-      console.error("Error al sincronizar técnicas:", error);
     });
 
     async function inicializarTecnicasBase() {
       const baseTecnicas = [
         "DTF Textil",
+        "DTG",
         "Bordado Directo",
+        "DTF + Bordado",
         "Parche DTF / Bordado",
         "Serigrafía",
         "Sublimación",
@@ -806,11 +842,7 @@
     }
 
     function actualizarSelectsTecnicas() {
-      const selects = [
-        document.getElementById('input-tecnica'),
-        document.getElementById('edit-tecnica')
-      ];
-
+      const selects = [document.getElementById('input-tecnica'), document.getElementById('edit-tecnica')];
       selects.forEach(select => {
         if (!select) return;
         const valorPrevio = select.value;
@@ -838,30 +870,23 @@
     }
 
     window.verificarNuevaTecnica = function(select) {
-      if (select.value === '__NUEVA__') {
-        pedirNuevaTecnica(select.id);
-      }
+      if (select.value === '__NUEVA__') pedirNuevaTecnica(select.id);
     };
 
     window.pedirNuevaTecnica = async function(selectId) {
       const nombreNueva = prompt("Escribe el nombre de la nueva técnica de personalización:");
       if (!nombreNueva || nombreNueva.trim() === '') {
         const select = document.getElementById(selectId);
-        if (select && select.value === '__NUEVA__') {
-          select.value = 'DTF Textil';
-        }
+        if (select && select.value === '__NUEVA__') select.value = 'DTF Textil';
         return;
       }
-
       const formateado = nombreNueva.trim();
       const existe = tecnicas.some(t => t.nombre.toLowerCase() === formateado.toLowerCase());
-
       if (existe) {
         const select = document.getElementById(selectId);
         if (select) select.value = formateado;
         return;
       }
-
       try {
         await addDoc(tecnicasRef, { nombre: formateado });
         setTimeout(() => {
@@ -882,9 +907,7 @@
         { modelo: "Gorra Waycaps", colores: ["Negro", "Azul Cielo", "Gris", "Blanco"] },
         { modelo: "Tote Bag Canvas", colores: ["Crudo / Natural", "Negro"] }
       ];
-      for (const item of base) {
-        await addDoc(catalogoRef, item);
-      }
+      for (const item of base) await addDoc(catalogoRef, item);
     }
 
     function normalizarTexto(txt) {
@@ -892,18 +915,287 @@
     }
 
     // ====================================================
-    // BUSCADOR EN VISTA TALLER (SOLO CLIENTE O TÉCNICA)
+    // NAVEGACIÓN ENTRE PESTAÑAS Y SALTO DIRECTO A FICHA
+    // ====================================================
+    window.cambiarVista = function(vista) {
+      const vTaller = document.getElementById('vista-taller');
+      const vMostrador = document.getElementById('vista-mostrador');
+      const vCalendario = document.getElementById('vista-calendario');
+
+      const btnTaller = document.getElementById('btn-tab-taller');
+      const btnMostrador = document.getElementById('btn-tab-mostrador');
+      const btnCalendario = document.getElementById('btn-tab-calendario');
+
+      const claseActiva = 'px-4 py-2 rounded-lg font-bold transition flex items-center gap-2 bg-blue-600 text-white shadow';
+      const claseInactiva = 'px-4 py-2 rounded-lg font-bold transition flex items-center gap-2 text-slate-400 hover:text-white';
+
+      vTaller.classList.add('hidden');
+      vMostrador.classList.add('hidden');
+      vCalendario.classList.add('hidden');
+
+      btnTaller.className = claseInactiva;
+      btnMostrador.className = claseInactiva;
+      btnCalendario.className = claseInactiva;
+
+      if (vista === 'taller') {
+        vTaller.classList.remove('hidden');
+        btnTaller.className = claseActiva;
+      } else if (vista === 'mostrador') {
+        vMostrador.classList.remove('hidden');
+        btnMostrador.className = claseActiva;
+      } else if (vista === 'calendario') {
+        vCalendario.classList.remove('hidden');
+        btnCalendario.className = claseActiva;
+        renderizarCalendario();
+      }
+    };
+
+    window.irAFichaTaller = function(pedidoId) {
+      const p = pedidos.find(item => item.id === pedidoId);
+      if (!p) return;
+
+      // Limpiar cualquier búsqueda previa en Taller para garantizar que la tarjeta esté visible
+      if (terminoBusquedaTaller) {
+        limpiarBuscadorTaller();
+      }
+
+      cambiarVista('taller');
+
+      setTimeout(() => {
+        const tarjeta = document.getElementById(`card-taller-${pedidoId}`);
+        if (tarjeta) {
+          tarjeta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          tarjeta.classList.remove('ficha-resaltada');
+          void tarjeta.offsetWidth;
+          tarjeta.classList.add('ficha-resaltada');
+        } else {
+          // Si la orden está en Mostrador pero aún no en "Listo para Máquina", abrir su edición
+          abrirModalEditar(pedidoId);
+        }
+      }, 80);
+    };
+
+    // ====================================================
+    // LÓGICA DEL CALENDARIO MENSUAL DE PRODUCCIÓN
+    // ====================================================
+    function clasificarLineaPedido(pedido) {
+      const tec = normalizarTexto(pedido.tecnica);
+      const tieneBordado = tec.includes('bordado') || tec.includes('parche');
+      const tieneEstampado = tec.includes('dtf') || tec.includes('dtg') || tec.includes('serigrafia') || tec.includes('sublimacion') || tec.includes('vinil') || !tieneBordado;
+
+      return {
+        esDtf: tieneEstampado,
+        esBordado: tieneBordado,
+        esMixto: tieneEstampado && tieneBordado
+      };
+    }
+
+    function obtenerCantidadResumidaCalendario(pedido) {
+      if (pedido.prendasEstructura) {
+        if (pedido.prendasEstructura.tallasPendientes) return '?';
+        const total = parseInt(pedido.prendasEstructura.cantTotal) || 0;
+        if (total > 0) return total;
+      }
+      const match = (pedido.prendas || '').match(/^(\d+)/);
+      return match ? parseInt(match[1]) : '?';
+    }
+
+    window.cambiarLineaCalendario = function(linea) {
+      lineaCalendarioActual = linea;
+      const btnDtf = document.getElementById('btn-linea-dtf');
+      const btnBordado = document.getElementById('btn-linea-bordado');
+
+      if (linea === 'dtf') {
+        btnDtf.className = 'px-4 py-2 rounded-lg transition flex items-center gap-2 bg-emerald-600/25 text-emerald-300 border border-emerald-500/50 shadow';
+        btnBordado.className = 'px-4 py-2 rounded-lg transition flex items-center gap-2 text-slate-400 hover:text-white border border-transparent';
+      } else {
+        btnBordado.className = 'px-4 py-2 rounded-lg transition flex items-center gap-2 bg-amber-600/25 text-amber-300 border border-amber-500/50 shadow';
+        btnDtf.className = 'px-4 py-2 rounded-lg transition flex items-center gap-2 text-slate-400 hover:text-white border border-transparent';
+      }
+
+      renderizarCalendario();
+    };
+
+    window.cambiarMesCalendario = function(delta) {
+      calMesActual += delta;
+      if (calMesActual > 11) {
+        calMesActual = 0;
+        calAnioActual += 1;
+      } else if (calMesActual < 0) {
+        calMesActual = 11;
+        calAnioActual -= 1;
+      }
+      renderizarCalendario();
+    };
+
+    window.irAHoyCalendario = function() {
+      const h = new Date();
+      calAnioActual = h.getFullYear();
+      calMesActual = h.getMonth();
+      renderizarCalendario();
+    };
+
+    function renderizarCalendario() {
+      const mesesNombres = [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+      ];
+      document.getElementById('cal-titulo-mes').innerText = `${mesesNombres[calMesActual]} ${calAnioActual}`;
+
+      // Filtrar pedidos correspondientes a la línea seleccionada (DTF/DTG o Bordados)
+      // Se incluyen pedidos activos y terminados del mes (excluye ya entregados y cerrados)
+      const pedidosLinea = pedidos.filter(p => {
+        if (p.estatus === 'Entregado y Cerrado') return false;
+        const clasif = clasificarLineaPedido(p);
+        return lineaCalendarioActual === 'dtf' ? clasif.esDtf : clasif.esBordado;
+      });
+
+      const hoy = new Date();
+      const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
+
+      // Agrupar pedidos por fecha YYYY-MM-DD
+      const mapaPorFecha = {};
+      const sinFechaLista = [];
+      const sinDisenoLista = [];
+      let totalPrendasMes = 0;
+
+      pedidosLinea.forEach(p => {
+        const clasif = clasificarLineaPedido(p);
+        const cant = obtenerCantidadResumidaCalendario(p);
+
+        if (!p.disenoListo) {
+          sinDisenoLista.push({ ...p, esMixto: clasif.esMixto, cantResumida: cant });
+        }
+
+        if (!p.fechaEntrega || p.fechaEntrega.trim() === '') {
+          sinFechaLista.push({ ...p, esMixto: clasif.esMixto, cantResumida: cant });
+        } else {
+          if (!mapaPorFecha[p.fechaEntrega]) mapaPorFecha[p.fechaEntrega] = [];
+          mapaPorFecha[p.fechaEntrega].push({ ...p, esMixto: clasif.esMixto, cantResumida: cant });
+
+          const partes = p.fechaEntrega.split('-');
+          if (partes.length === 3 && parseInt(partes[0]) === calAnioActual && (parseInt(partes[1]) - 1) === calMesActual) {
+            if (typeof cant === 'number') totalPrendasMes += cant;
+          }
+        }
+      });
+
+      document.getElementById('cal-badge-total-mes').innerText = `${totalPrendasMes} prendas este mes`;
+
+      // Construir cuadrícula mensual (Lunes a Domingo)
+      const primerDiaMes = new Date(calAnioActual, calMesActual, 1);
+      const ultimoDiaMes = new Date(calAnioActual, calMesActual + 1, 0);
+      const totalDiasMes = ultimoDiaMes.getDate();
+
+      // Ajuste para que Lunes sea 0 y Domingo sea 6
+      let diaSemanaInicio = primerDiaMes.getDay() - 1;
+      if (diaSemanaInicio < 0) diaSemanaInicio = 6;
+
+      const totalCeldas = Math.ceil((diaSemanaInicio + totalDiasMes) / 7) * 7;
+      const gridDias = document.getElementById('cal-grid-dias');
+      gridDias.innerHTML = '';
+
+      for (let i = 0; i < totalCeldas; i++) {
+        const fechaCelda = new Date(calAnioActual, calMesActual, 1 - diaSemanaInicio + i);
+        const esMesActual = fechaCelda.getMonth() === calMesActual;
+        const fechaStr = `${fechaCelda.getFullYear()}-${String(fechaCelda.getMonth() + 1).padStart(2, '0')}-${String(fechaCelda.getDate()).padStart(2, '0')}`;
+        const esHoy = fechaStr === hoyStr;
+        const esVencido = fechaStr < hoyStr;
+
+        const pedidosDia = mapaPorFecha[fechaStr] || [];
+        let sumaDia = 0;
+        pedidosDia.forEach(item => {
+          if (typeof item.cantResumida === 'number') sumaDia += item.cantResumida;
+        });
+
+        const celda = document.createElement('div');
+        celda.className = `min-h-[115px] p-1.5 flex flex-col justify-between transition ${
+          esHoy
+            ? 'bg-blue-950/40 ring-2 ring-inset ring-blue-500'
+            : (esMesActual ? 'bg-slate-800/40 hover:bg-slate-800/70' : 'bg-slate-950/60 opacity-50')
+        }`;
+
+        const pastillasHtml = pedidosDia.map(item => {
+          const esTerminado = item.estatus === 'Terminado / Por Liquidar';
+          const tieneTallasPendientes = item.cantResumida === '?';
+
+          let estiloPastilla = 'bg-blue-600/25 hover:bg-blue-600/45 text-blue-200 border-blue-500/50';
+          if (esTerminado) {
+            estiloPastilla = 'bg-emerald-600/25 hover:bg-emerald-600/45 text-emerald-200 border-emerald-500/50';
+          } else if (esVencido) {
+            estiloPastilla = 'bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 border-rose-500/60';
+          } else if (tieneTallasPendientes) {
+            estiloPastilla = 'bg-amber-500/25 hover:bg-amber-500/40 text-amber-200 border-amber-500/50';
+          }
+
+          const badgeMixto = item.esMixto
+            ? `<span class="text-[9px] bg-purple-500/30 text-purple-200 px-1 rounded font-bold ml-1">Mixto</span>`
+            : '';
+
+          return `
+            <button type="button" onclick="window.irAFichaTaller('${item.id}')" class="w-full text-left px-1.5 py-1 rounded border text-[11px] font-semibold leading-tight truncate flex items-center justify-between gap-1 transition shadow-sm ${estiloPastilla}" title="${item.cliente} — ${item.cantResumida} prendas (${item.tecnica}) · Clic para ver ficha en Taller">
+              <span class="truncate">${item.cliente} · <strong>${item.cantResumida}</strong></span>
+              ${badgeMixto}
+            </button>
+          `;
+        }).join('');
+
+        celda.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-1 px-0.5">
+              <span class="text-xs font-bold ${esHoy ? 'bg-blue-600 text-white px-1.5 py-0.2 rounded-md' : (esMesActual ? 'text-slate-300' : 'text-slate-600')}">
+                ${fechaCelda.getDate()} ${esHoy ? '· Hoy' : ''}
+              </span>
+              ${sumaDia > 0 ? `<span class="text-[10px] font-bold text-slate-400 bg-slate-900/90 px-1.5 py-0.2 rounded border border-slate-700/70">${sumaDia} pzas</span>` : ''}
+            </div>
+            <div class="space-y-1">
+              ${pastillasHtml}
+            </div>
+          </div>
+        `;
+
+        gridDias.appendChild(celda);
+      }
+
+      // Renderizar Panel Lateral 1: Por Programar (Sin fecha)
+      const contSinFecha = document.getElementById('cal-lista-sin-fecha');
+      document.getElementById('cal-count-sin-fecha').innerText = sinFechaLista.length;
+      if (sinFechaLista.length === 0) {
+        contSinFecha.innerHTML = '<p class="text-slate-500 text-center py-3">Sin pendientes por programar</p>';
+      } else {
+        contSinFecha.innerHTML = sinFechaLista.map(item => `
+          <button type="button" onclick="window.irAFichaTaller('${item.id}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-700/70 border border-slate-700/80 hover:border-amber-500/50 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 transition">
+            <span class="font-semibold text-slate-200 truncate">${item.cliente} · <strong class="text-amber-300">${item.cantResumida}</strong></span>
+            ${item.esMixto ? '<span class="text-[9px] bg-purple-500/25 text-purple-300 border border-purple-500/40 px-1.5 py-0.2 rounded font-bold shrink-0">Mixto</span>' : '<i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-500"></i>'}
+          </button>
+        `).join('');
+      }
+
+      // Renderizar Panel Lateral 2: Checar Diseños
+      const contSinDiseno = document.getElementById('cal-lista-sin-diseno');
+      document.getElementById('cal-count-sin-diseno').innerText = sinDisenoLista.length;
+      if (sinDisenoLista.length === 0) {
+        contSinDiseno.innerHTML = '<p class="text-slate-500 text-center py-3">Todos los diseños validados</p>';
+      } else {
+        contSinDiseno.innerHTML = sinDisenoLista.map(item => `
+          <button type="button" onclick="window.irAFichaTaller('${item.id}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-700/70 border border-slate-700/80 hover:border-rose-500/50 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 transition">
+            <span class="font-semibold text-slate-200 truncate">${item.cliente} · <span class="text-rose-300 font-bold">${item.cantResumida}</span></span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-500 shrink-0"></i>
+          </button>
+        `).join('');
+      }
+    }
+
+    // ====================================================
+    // BUSCADOR EN VISTA TALLER
     // ====================================================
     window.filtrarTallerEnTiempoReal = function() {
       const input = document.getElementById('input-buscador-taller');
       const btnLimpiar = document.getElementById('btn-limpiar-busqueda-taller');
       terminoBusquedaTaller = normalizarTexto(input.value);
 
-      if (terminoBusquedaTaller.length > 0) {
-        btnLimpiar.classList.remove('hidden');
-      } else {
-        btnLimpiar.classList.add('hidden');
-      }
+      if (terminoBusquedaTaller.length > 0) btnLimpiar.classList.remove('hidden');
+      else btnLimpiar.classList.add('hidden');
 
       renderizarTaller();
     };
@@ -943,9 +1235,7 @@
       let totalPedidosPorSurtir = 0;
 
       activos.forEach(p => {
-        if (pedidoTienePendientesPorSurtir(p)) {
-          totalPedidosPorSurtir += 1;
-        }
+        if (pedidoTienePendientesPorSurtir(p)) totalPedidosPorSurtir += 1;
         if (p.prendasEstructura && p.prendasEstructura.variantes) {
           p.prendasEstructura.variantes.forEach(v => {
             if (v.origen === 'comprar') {
@@ -969,16 +1259,13 @@
       const banner = document.getElementById('banner-filtro-surtir');
 
       if (filtroSoloPorSurtir) {
-        if (subtabMostradorActual !== 'activos') {
-          cambiarSubtabMostrador('activos');
-        }
+        if (subtabMostradorActual !== 'activos') cambiarSubtabMostrador('activos');
         btn.className = 'bg-sky-600 text-white border border-sky-400 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 shadow-lg transition';
         banner.classList.remove('hidden');
       } else {
         btn.className = 'bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/50 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition';
         banner.classList.add('hidden');
       }
-
       renderizarMostrador();
     };
 
@@ -987,11 +1274,8 @@
       const btnLimpiar = document.getElementById('btn-limpiar-busqueda');
       terminoBusqueda = normalizarTexto(input.value);
 
-      if (terminoBusqueda.length > 0) {
-        btnLimpiar.classList.remove('hidden');
-      } else {
-        btnLimpiar.classList.add('hidden');
-      }
+      if (terminoBusqueda.length > 0) btnLimpiar.classList.remove('hidden');
+      else btnLimpiar.classList.add('hidden');
 
       renderizarMostrador();
     };
@@ -1006,38 +1290,16 @@
 
     function coincideConBusqueda(pedido, termino) {
       if (!termino) return true;
-
       const palabrasBusqueda = termino.split(/\s+/).filter(p => p.length > 0);
       let textoCompleto = `${pedido.id} ${pedido.cliente} ${pedido.telefono || ''} ${pedido.tecnica || ''} ${pedido.ubicaciones || ''} ${pedido.prendas || ''} ${pedido.prendasPendientes || ''}`;
-      
       if (pedido.prendasEstructura && Array.isArray(pedido.prendasEstructura.variantes)) {
         pedido.prendasEstructura.variantes.forEach(v => {
           textoCompleto += ` ${v.modelo || ''} ${v.color || ''} ${v.talla || ''}`;
         });
       }
-
       const textoNorm = normalizarTexto(textoCompleto);
       return palabrasBusqueda.every(palabra => textoNorm.includes(palabra));
     }
-
-    window.cambiarVista = function(vista) {
-      const vTaller = document.getElementById('vista-taller');
-      const vMostrador = document.getElementById('vista-mostrador');
-      const btnTaller = document.getElementById('btn-tab-taller');
-      const btnMostrador = document.getElementById('btn-tab-mostrador');
-
-      if (vista === 'taller') {
-        vTaller.classList.remove('hidden');
-        vMostrador.classList.add('hidden');
-        btnTaller.className = 'px-4 py-2 rounded-lg font-bold transition flex items-center gap-2 bg-blue-600 text-white shadow';
-        btnMostrador.className = 'px-4 py-2 rounded-lg font-bold transition flex items-center gap-2 text-slate-400 hover:text-white';
-      } else {
-        vTaller.classList.add('hidden');
-        vMostrador.classList.remove('hidden');
-        btnMostrador.className = 'px-4 py-2 rounded-lg font-bold transition flex items-center gap-2 bg-blue-600 text-white shadow';
-        btnTaller.className = 'px-4 py-2 rounded-lg font-bold transition flex items-center gap-2 text-slate-400 hover:text-white';
-      }
-    };
 
     window.cambiarSubtabMostrador = function(subtab) {
       subtabMostradorActual = subtab;
@@ -1056,13 +1318,10 @@
           document.getElementById('banner-filtro-surtir').classList.add('hidden');
         }
       }
-
       renderizarMostrador();
     };
 
-    // ====================================================
-    // MÓDULO CATÁLOGO DE PRENDAS
-    // ====================================================
+    // CATÁLOGO DE PRENDAS
     window.abrirModalCatalogo = function() {
       limpiarFormCatalogo();
       document.getElementById('modal-catalogo').classList.remove('hidden');
@@ -1093,11 +1352,8 @@
       }
 
       try {
-        if (id) {
-          await updateDoc(doc(db, "catalogoPrendas", id), { modelo, colores });
-        } else {
-          await addDoc(catalogoRef, { modelo, colores });
-        }
+        if (id) await updateDoc(doc(db, "catalogoPrendas", id), { modelo, colores });
+        else await addDoc(catalogoRef, { modelo, colores });
         limpiarFormCatalogo();
       } catch (err) {
         console.error("Error al guardar en catálogo:", err);
@@ -1142,11 +1398,7 @@
 
     window.eliminarItemCatalogo = async function(id) {
       if (confirm("¿Eliminar este modelo del catálogo?")) {
-        try {
-          await deleteDoc(doc(db, "catalogoPrendas", id));
-        } catch (err) {
-          console.error("Error al eliminar del catálogo:", err);
-        }
+        try { await deleteDoc(doc(db, "catalogoPrendas", id)); } catch (err) { console.error(err); }
       }
     };
 
@@ -1157,14 +1409,11 @@
       return encontrado ? encontrado.colores : [];
     }
 
-    // ====================================================
-    // BUSCADOR CUSTOM DE PRENDA
-    // ====================================================
+    // BUSCADOR CUSTOM DE PRENDA EN FORMULARIOS
     window.buscarPrendaEnFila = function(input) {
       const contenedor = input.closest('.prenda-search-wrapper');
       const menu = contenedor.querySelector('.prenda-search-results');
       const texto = normalizarTexto(input.value);
-
       const filtrados = catalogo.filter(c => normalizarTexto(c.modelo).includes(texto));
 
       if (filtrados.length === 0) {
@@ -1179,17 +1428,12 @@
       menu.classList.remove('hidden');
     };
 
-    window.abrirMenuPrendasFila = function(input) {
-      window.buscarPrendaEnFila(input);
-    };
+    window.abrirMenuPrendasFila = function(input) { window.buscarPrendaEnFila(input); };
 
     window.seleccionarPrendaFila = function(elementoOpcion, modelo) {
       const contenedor = elementoOpcion.closest('.prenda-search-wrapper');
-      const input = contenedor.querySelector('.var-modelo-input');
-      const menu = contenedor.querySelector('.prenda-search-results');
-
-      input.value = modelo;
-      menu.classList.add('hidden');
+      contenedor.querySelector('.var-modelo-input').value = modelo;
+      contenedor.querySelector('.prenda-search-results').classList.add('hidden');
     };
 
     document.addEventListener('click', function(e) {
@@ -1198,46 +1442,33 @@
       }
     });
 
-    // ====================================================
-    // CARGA DE COLOR BAJO DEMANDA
-    // ====================================================
     window.cargarColoresAlPicar = function(selectColor) {
       const fila = selectColor.closest('.fila-variante');
       const inputModelo = fila.querySelector('.var-modelo-input');
       const modeloNombre = inputModelo ? inputModelo.value.trim() : '';
-
       const colores = obtenerColoresDeModelo(modeloNombre);
       const valorSeleccionado = selectColor.value;
 
       selectColor.innerHTML = '<option value="">Color</option>';
-
       if (colores.length > 0) {
         colores.forEach(c => {
           const sel = (valorSeleccionado && valorSeleccionado.toLowerCase() === c.toLowerCase()) ? 'selected' : '';
           selectColor.innerHTML += `<option value="${c}" ${sel}>${c}</option>`;
         });
-      } else {
-        if (valorSeleccionado && valorSeleccionado !== 'undefined') {
-          selectColor.innerHTML += `<option value="${valorSeleccionado}" selected>${valorSeleccionado}</option>`;
-        }
+      } else if (valorSeleccionado && valorSeleccionado !== 'undefined') {
+        selectColor.innerHTML += `<option value="${valorSeleccionado}" selected>${valorSeleccionado}</option>`;
       }
     };
 
-    // ====================================================
-    // VARIANTES: FILAS DINÁMICAS
-    // ====================================================
+    // VARIANTES DINÁMICAS
     window.toggleTallasPendientes = function(checkbox, modo) {
       const contenedor = document.getElementById(modo === 'nuevo' ? 'seccion-variantes-nuevo' : 'seccion-variantes-edit');
-      if (checkbox.checked) {
-        contenedor.classList.add('hidden');
-      } else {
-        contenedor.classList.remove('hidden');
-      }
+      if (checkbox.checked) contenedor.classList.add('hidden');
+      else contenedor.classList.remove('hidden');
     };
 
     window.agregarFilaVariante = function(contenedorId, modo, datos = { modelo: '', color: '', talla: 'M', cant: '', origen: 'comprar', recibidas: 0 }) {
       const cont = document.getElementById(contenedorId);
-
       let opcionesColor = '<option value="">Color</option>';
       if (datos.color && datos.color !== 'undefined') {
         opcionesColor += `<option value="${datos.color}" selected>${datos.color}</option>`;
@@ -1265,22 +1496,17 @@
             class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-white font-bold text-xs var-modelo-input focus:border-blue-500 focus:outline-none">
           <div class="prenda-search-results hidden absolute left-0 right-0 top-full mt-1 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl max-h-44 overflow-y-auto z-50 text-xs"></div>
         </div>
-
         <select onfocus="window.cargarColoresAlPicar(this)" onclick="window.cargarColoresAlPicar(this)" class="col-span-3 bg-slate-900 border border-slate-700 rounded p-1.5 text-white var-color-select font-medium text-xs focus:border-blue-500 focus:outline-none">
           ${opcionesColor}
         </select>
-
         <select class="col-span-1 bg-slate-900 border border-slate-700 rounded p-1.5 text-white font-bold text-center text-xs var-talla-select">
           ${opcionesTalla}
         </select>
-
         <input type="number" min="1" placeholder="Cant." value="${datos.cant || ''}" oninput="recalcularTotalPrendasFormulario('${modo}')" class="col-span-1 bg-slate-900 border border-slate-700 rounded p-1.5 text-white font-bold text-center text-xs var-cant">
-
         <select class="col-span-2 bg-slate-900 border border-slate-700 rounded p-1 text-[11px] font-bold var-origen-select ${origenActual === 'cliente' ? 'text-emerald-400' : 'text-amber-400'}" onchange="this.className = 'col-span-2 bg-slate-900 border border-slate-700 rounded p-1 text-[11px] font-bold var-origen-select ' + (this.value === 'cliente' ? 'text-emerald-400' : 'text-amber-400')">
           <option value="comprar" class="text-amber-400" ${origenActual === 'comprar' ? 'selected' : ''}>🔴 Comprar</option>
           <option value="cliente" class="text-emerald-400" ${origenActual === 'cliente' ? 'selected' : ''}>🟢 Cliente</option>
         </select>
-
         <button type="button" onclick="eliminarFilaVariante(this, '${modo}')" class="col-span-1 text-slate-500 hover:text-rose-400 text-center text-sm font-bold" title="Eliminar">&times;</button>
       `;
       cont.appendChild(div);
@@ -1292,8 +1518,7 @@
       if (cont && cont.querySelectorAll('.fila-variante').length > 1) {
         btn.closest('.fila-variante').remove();
       } else {
-        const inputs = btn.closest('.fila-variante').querySelectorAll('input, select');
-        inputs.forEach(i => i.value = '');
+        btn.closest('.fila-variante').querySelectorAll('input, select').forEach(i => i.value = '');
       }
       recalcularTotalPrendasFormulario(modo);
     };
@@ -1303,22 +1528,17 @@
       const badgeTotal = document.getElementById(modo === 'nuevo' ? 'badge-total-nuevo' : 'badge-total-edit');
       const filas = document.querySelectorAll(`#${contenedorId} .fila-variante`);
       let suma = 0;
-      filas.forEach(f => {
-        const cant = parseInt(f.querySelector('.var-cant').value) || 0;
-        suma += cant;
-      });
+      filas.forEach(f => { suma += parseInt(f.querySelector('.var-cant').value) || 0; });
       if (badgeTotal) badgeTotal.innerText = suma;
     };
 
     function recopilarPrendas(esNuevo) {
       const checkPendiente = document.getElementById(esNuevo ? 'check-tallas-pendientes' : 'edit-check-tallas-pendientes');
       const tallasPendientes = checkPendiente ? checkPendiente.checked : false;
-
       const contenedorId = esNuevo ? 'contenedor-variantes-nuevo' : 'contenedor-variantes-edit';
       const filas = document.querySelectorAll(`#${contenedorId} .fila-variante`);
       const variantes = [];
       let totalPiezas = 0;
-      let totalPorComprar = 0;
 
       if (!tallasPendientes) {
         filas.forEach(f => {
@@ -1330,16 +1550,15 @@
           const recibidas = parseInt(f.dataset.recibidas) || (origen === 'cliente' ? c : 0);
 
           if (c > 0 && mod) {
-            variantes.push({ 
-              modelo: mod, 
-              color: col || '', 
-              talla: t || 'Única', 
-              cant: c, 
+            variantes.push({
+              modelo: mod,
+              color: col || '',
+              talla: t || 'Única',
+              cant: c,
               origen: origen,
               recibidas: Math.min(c, Math.max(0, recibidas))
             });
             totalPiezas += c;
-            if (origen === 'comprar') totalPorComprar += c;
           }
         });
       }
@@ -1367,37 +1586,26 @@
           }
         }
       });
-
-      if (faltantesLista.length > 0) {
-        textoPendientesAuto = `Falta surtir: ${faltantesLista.join(', ')}`;
-      }
+      if (faltantesLista.length > 0) textoPendientesAuto = `Falta surtir: ${faltantesLista.join(', ')}`;
 
       return {
         texto: textoPrendas,
-        estructura: {
-          cantTotal: totalPiezas,
-          tallasPendientes: tallasPendientes,
-          variantes: variantes
-        },
+        estructura: { cantTotal: totalPiezas, tallasPendientes: tallasPendientes, variantes: variantes },
         prendasPendientes: textoPendientesAuto
       };
     }
 
-    // ====================================================
-    // RENDERIZADO VISUAL ELEGANTE Y COMPACTO DE PRENDAS
-    // ====================================================
+    // RENDERIZADO DE PRENDAS EN TARJETAS Y TABLA
     window.toggleVerMasPrendas = function(idUnico) {
       const extras = document.getElementById(`prendas-extra-${idUnico}`);
       const btn = document.getElementById(`btn-toggle-prendas-${idUnico}`);
       if (!extras || !btn) return;
-
       if (extras.classList.contains('hidden')) {
         extras.classList.remove('hidden');
         btn.innerHTML = '<i class="fa-solid fa-chevron-up"></i> Ver menos';
       } else {
         extras.classList.add('hidden');
-        const cantidad = extras.getAttribute('data-total-extras') || '';
-        btn.innerHTML = `<i class="fa-solid fa-chevron-down"></i> Ver ${cantidad} más`;
+        btn.innerHTML = `<i class="fa-solid fa-chevron-down"></i> Ver ${extras.getAttribute('data-total-extras') || ''} más`;
       }
     };
 
@@ -1408,11 +1616,7 @@
 
       const est = pedido.prendasEstructura;
       if (est.tallasPendientes) {
-        return `
-          <div class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-            <i class="fa-solid fa-clock"></i> ${est.cantTotal || ''} Prendas (Tallas pendientes por confirmar)
-          </div>
-        `;
+        return `<div class="text-xs font-bold text-amber-300 flex items-center gap-1.5"><i class="fa-solid fa-clock"></i> ${est.cantTotal || ''} Prendas (Tallas pendientes por confirmar)</div>`;
       }
 
       const mapaAgrupado = {};
@@ -1424,13 +1628,7 @@
         const clave = `${modeloNombre}__${colorNombre}__${origen}`;
 
         if (!mapaAgrupado[clave]) {
-          mapaAgrupado[clave] = {
-            modelo: modeloNombre,
-            color: colorNombre,
-            origen: origen,
-            totalPiezas: 0,
-            tallas: {}
-          };
+          mapaAgrupado[clave] = { modelo: modeloNombre, color: colorNombre, origen: origen, totalPiezas: 0, tallas: {} };
         }
         const cant = parseInt(v.cant) || 0;
         mapaAgrupado[clave].totalPiezas += cant;
@@ -1446,14 +1644,8 @@
           const i2 = TALLAS_DISPONIBLES.indexOf(t2);
           return (i1 !== -1 && i2 !== -1) ? i1 - i2 : t1.localeCompare(t2);
         });
-
-        const corridaHtml = tallasOrdenadas.map(t => {
-          return `<span class="bg-slate-900 border border-slate-700/80 px-1.5 py-0.2 rounded text-[11px] font-bold text-slate-200"><strong>(${g.tallas[t]})</strong> <span class="text-sky-400">${t}</span></span>`;
-        }).join(' ');
-
-        const badgeOrigen = g.origen === 'cliente'
-          ? `<span class="text-[10px] bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-1.5 py-0.2 rounded font-bold">Cliente</span>`
-          : '';
+        const corridaHtml = tallasOrdenadas.map(t => `<span class="bg-slate-900 border border-slate-700/80 px-1.5 py-0.2 rounded text-[11px] font-bold text-slate-200"><strong>(${g.tallas[t]})</strong> <span class="text-sky-400">${t}</span></span>`).join(' ');
+        const badgeOrigen = g.origen === 'cliente' ? `<span class="text-[10px] bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-1.5 py-0.2 rounded font-bold">Cliente</span>` : '';
 
         return `
           <div class="flex flex-wrap items-center gap-1.5 leading-snug py-0.5">
@@ -1465,17 +1657,13 @@
         `;
       });
 
-      const encabezado = `
-        <div class="text-[11px] font-black text-blue-400 uppercase tracking-wide flex items-center gap-1 mb-1">
-          <i class="fa-solid fa-shirt"></i> ${totalGlobal} Prendas en Total:
-        </div>
-      `;
+      const encabezado = `<div class="text-[11px] font-black text-blue-400 uppercase tracking-wide flex items-center gap-1 mb-1"><i class="fa-solid fa-shirt"></i> ${totalGlobal} Prendas en Total:</div>`;
 
       const LIMITE = 3;
       if (renglonesHtml.length <= LIMITE) {
         return `<div>${encabezado}<div class="space-y-0.5">${renglonesHtml.join('')}</div></div>`;
       } else {
-        const idUnico = `${contexto}-${pedido.id}-${Math.floor(Math.random()*1000)}`;
+        const idUnico = `${contexto}-${pedido.id}-${Math.floor(Math.random() * 1000)}`;
         const visibles = renglonesHtml.slice(0, LIMITE).join('');
         const extras = renglonesHtml.slice(LIMITE).join('');
         const cantidadRestante = renglonesHtml.length - LIMITE;
@@ -1484,9 +1672,7 @@
           <div>
             ${encabezado}
             <div class="space-y-0.5">${visibles}</div>
-            <div id="prendas-extra-${idUnico}" data-total-extras="${cantidadRestante}" class="hidden space-y-0.5 pt-0.5 border-t border-slate-800/80 mt-1">
-              ${extras}
-            </div>
+            <div id="prendas-extra-${idUnico}" data-total-extras="${cantidadRestante}" class="hidden space-y-0.5 pt-0.5 border-t border-slate-800/80 mt-1">${extras}</div>
             <button id="btn-toggle-prendas-${idUnico}" onclick="window.toggleVerMasPrendas('${idUnico}')" class="text-[11px] font-bold text-sky-400 hover:text-sky-300 mt-1 inline-flex items-center gap-1">
               <i class="fa-solid fa-chevron-down"></i> Ver ${cantidadRestante} más
             </button>
@@ -1495,9 +1681,7 @@
       }
     }
 
-    // ====================================================
-    // INFORME CONSOLIDADO: AGRUPADO POR PRENDA + COLOR
-    // ====================================================
+    // STOCK CONSOLIDADO GENERAL
     let resumenStockWhatsAppGlobal = "";
 
     window.abrirModalStockGeneral = function() {
@@ -1512,7 +1696,6 @@
     function generarInformeStockGeneral() {
       const contenedor = document.getElementById('contenido-stock-compras');
       const activos = pedidos.filter(p => p.estatus !== 'Entregado y Cerrado');
-
       const mapaConsolidado = {};
       const pedidosViejosConPendientes = [];
       let totalPrendasPorComprar = 0;
@@ -1521,92 +1704,43 @@
         if (p.prendasEstructura && Array.isArray(p.prendasEstructura.variantes) && p.prendasEstructura.variantes.length > 0) {
           p.prendasEstructura.variantes.forEach(v => {
             if (v.origen === 'comprar') {
-              const cantTotal = parseInt(v.cant) || 0;
-              const recibidas = parseInt(v.recibidas) || 0;
-              const pendiente = Math.max(0, cantTotal - recibidas);
-
+              const pendiente = Math.max(0, (parseInt(v.cant) || 0) - (parseInt(v.recibidas) || 0));
               if (pendiente > 0) {
                 const modeloNombre = v.modelo || p.prendasEstructura.modelo || 'Prenda';
                 const colorNombre = (v.color && v.color !== 'undefined') ? v.color : 'Único';
                 const tallaNombre = (v.talla && v.talla !== 'undefined') ? v.talla : 'Única';
-
                 const clave = `${modeloNombre}__${colorNombre}`;
-                
-                if (!mapaConsolidado[clave]) {
-                  mapaConsolidado[clave] = {
-                    modelo: modeloNombre,
-                    color: colorNombre,
-                    total: 0,
-                    tallas: {},
-                    pedidosMap: {}
-                  };
-                }
 
+                if (!mapaConsolidado[clave]) {
+                  mapaConsolidado[clave] = { modelo: modeloNombre, color: colorNombre, total: 0, tallas: {}, pedidosMap: {} };
+                }
                 mapaConsolidado[clave].total += pendiente;
                 mapaConsolidado[clave].tallas[tallaNombre] = (mapaConsolidado[clave].tallas[tallaNombre] || 0) + pendiente;
-
                 if (!mapaConsolidado[clave].pedidosMap[p.id]) {
                   mapaConsolidado[clave].pedidosMap[p.id] = { cliente: p.cliente, cant: 0 };
                 }
                 mapaConsolidado[clave].pedidosMap[p.id].cant += pendiente;
-
                 totalPrendasPorComprar += pendiente;
               }
             }
           });
         } else if (p.prendasPendientes && p.prendasPendientes.trim() !== '') {
-          pedidosViejosConPendientes.push({
-            id: p.id,
-            cliente: p.cliente,
-            texto: p.prendasPendientes
-          });
+          pedidosViejosConPendientes.push({ id: p.id, cliente: p.cliente, texto: p.prendasPendientes });
         }
       });
 
       const itemsConsolidados = Object.values(mapaConsolidado);
-
       if (itemsConsolidados.length === 0 && pedidosViejosConPendientes.length === 0) {
-        contenedor.innerHTML = `
-          <div class="text-center py-12 text-slate-400">
-            <i class="fa-solid fa-circle-check text-4xl text-emerald-400 mb-2"></i>
-            <h4 class="font-bold text-white text-sm">¡Al día! No hay prendas pendientes por comprar</h4>
-            <p class="text-xs text-slate-500 mt-1">Todas las órdenes activas tienen sus prendas surtidas o fueron traídas por el cliente.</p>
-          </div>
-        `;
+        contenedor.innerHTML = `<div class="text-center py-12 text-slate-400"><i class="fa-solid fa-circle-check text-4xl text-emerald-400 mb-2"></i><h4 class="font-bold text-white text-sm">¡Al día! No hay prendas pendientes por comprar</h4></div>`;
         resumenStockWhatsAppGlobal = "✅ *Tinta Fuerte:* No hay prendas pendientes por comprar en este momento.";
         return;
       }
 
-      let html = `
-        <div class="bg-amber-950/30 border border-amber-500/40 p-3.5 rounded-xl flex justify-between items-center">
-          <div>
-            <span class="text-amber-400 font-bold block text-sm">Total de Piezas a Comprar: ${totalPrendasPorComprar} piezas</span>
-            <span class="text-[11px] text-slate-300">Sumatoria consolidada de prendas que faltan recibir</span>
-          </div>
-          <span class="text-xs bg-amber-500 text-slate-950 font-black px-3 py-1 rounded-full">${itemsConsolidados.length} Modelos / Colores</span>
-        </div>
-      `;
-
-      let textoWA = `*📋 TINTA FUERTE — LISTA DE COMPRAS PENDIENTES*\n`;
-      textoWA += `*Total de prendas a surtir:* ${totalPrendasPorComprar} piezas\n\n`;
+      let html = `<div class="bg-amber-950/30 border border-amber-500/40 p-3.5 rounded-xl flex justify-between items-center"><div><span class="text-amber-400 font-bold block text-sm">Total de Piezas a Comprar: ${totalPrendasPorComprar} piezas</span><span class="text-[11px] text-slate-300">Sumatoria consolidada de prendas que faltan recibir</span></div><span class="text-xs bg-amber-500 text-slate-950 font-black px-3 py-1 rounded-full">${itemsConsolidados.length} Modelos / Colores</span></div>`;
+      let textoWA = `*📋 TINTA FUERTE — LISTA DE COMPRAS PENDIENTES*\n*Total de prendas a surtir:* ${totalPrendasPorComprar} piezas\n\n`;
 
       if (itemsConsolidados.length > 0) {
-        html += `
-          <div>
-            <h4 class="font-bold text-slate-200 text-xs uppercase tracking-wider mb-2">Resumen Consolidado para el Comprador:</h4>
-            <div class="bg-slate-900 rounded-xl border border-slate-700 overflow-hidden shadow">
-              <table class="w-full text-left text-xs">
-                <thead class="bg-slate-800 text-slate-400 uppercase text-[10px]">
-                  <tr>
-                    <th class="py-2.5 px-3">Prenda / Modelo</th>
-                    <th class="py-2.5 px-3">Color</th>
-                    <th class="py-2.5 px-3">Corrida de Tallas</th>
-                    <th class="py-2.5 px-3 text-right">Faltante a Comprar</th>
-                    <th class="py-2.5 px-3">Destino (Pedidos)</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800">
-        `;
+        html += `<div class="bg-slate-900 rounded-xl border border-slate-700 overflow-hidden shadow"><table class="w-full text-left text-xs"><thead class="bg-slate-800 text-slate-400 uppercase text-[10px]"><tr><th class="py-2.5 px-3">Prenda / Modelo</th><th class="py-2.5 px-3">Color</th><th class="py-2.5 px-3">Corrida de Tallas</th><th class="py-2.5 px-3 text-right">Faltante</th><th class="py-2.5 px-3">Destino</th></tr></thead><tbody class="divide-y divide-slate-800">`;
 
         itemsConsolidados.sort((a, b) => a.modelo.localeCompare(b.modelo)).forEach(item => {
           const tallasOrdenadas = Object.keys(item.tallas).sort((t1, t2) => {
@@ -1614,59 +1748,13 @@
             const i2 = TALLAS_DISPONIBLES.indexOf(t2);
             return (i1 !== -1 && i2 !== -1) ? i1 - i2 : t1.localeCompare(t2);
           });
+          const corridaHtml = tallasOrdenadas.map(t => `<span class="bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-slate-200 font-bold inline-flex items-center gap-1"><strong>(${item.tallas[t]})</strong> <span class="text-sky-400">${t}</span></span>`).join(' ');
+          const destinos = Object.entries(item.pedidosMap).map(([id, info]) => `${info.cant} para ${info.cliente} (${id})`).join(' • ');
 
-          const corridaHtml = tallasOrdenadas.map(t => {
-            return `<span class="bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-slate-200 font-bold inline-flex items-center gap-1"><strong>(${item.tallas[t]})</strong> <span class="text-sky-400">${t}</span></span>`;
-          }).join(' ');
-
-          const corridaTextoWA = tallasOrdenadas.map(t => `(${item.tallas[t]}) ${t}`).join(', ');
-
-          const destinos = Object.entries(item.pedidosMap).map(([id, info]) => {
-            return `${info.cant} para ${info.cliente} (${id})`;
-          }).join(' • ');
-
-          html += `
-            <tr class="hover:bg-slate-800/40">
-              <td class="py-2.5 px-3 font-bold text-white">${item.modelo}</td>
-              <td class="py-2.5 px-3 text-slate-300 font-medium">${item.color}</td>
-              <td class="py-2.5 px-3">
-                <div class="flex flex-wrap gap-1.5">${corridaHtml}</div>
-              </td>
-              <td class="py-2.5 px-3 text-right font-black text-amber-400 text-sm whitespace-nowrap">${item.total}</td>
-              <td class="py-2.5 px-3 text-[11px] text-slate-400">${destinos}</td>
-            </tr>
-          `;
-
-          textoWA += `• *${item.modelo}* — ${item.color} (*Faltan: ${item.total}*)\n  ↳ ${corridaTextoWA}\n`;
+          html += `<tr class="hover:bg-slate-800/40"><td class="py-2.5 px-3 font-bold text-white">${item.modelo}</td><td class="py-2.5 px-3 text-slate-300 font-medium">${item.color}</td><td class="py-2.5 px-3"><div class="flex flex-wrap gap-1.5">${corridaHtml}</div></td><td class="py-2.5 px-3 text-right font-black text-amber-400 text-sm whitespace-nowrap">${item.total}</td><td class="py-2.5 px-3 text-[11px] text-slate-400">${destinos}</td></tr>`;
+          textoWA += `• *${item.modelo}* — ${item.color} (*Faltan: ${item.total}*)\n  ↳ ${tallasOrdenadas.map(t => `(${item.tallas[t]}) ${t}`).join(', ')}\n`;
         });
-
-        html += `
-                </tbody>
-              </table>
-            </div>
-          </div>
-        `;
-      }
-
-      if (pedidosViejosConPendientes.length > 0) {
-        html += `
-          <div class="mt-4 pt-3 border-t border-slate-700/80">
-            <h4 class="font-bold text-amber-400 text-xs mb-2">⚠️ Notas de Stock en Pedidos Anteriores:</h4>
-            <div class="space-y-1.5">
-        `;
-        textoWA += `\n*⚠️ Pendientes registrados previamente:*\n`;
-        pedidosViejosConPendientes.forEach(p => {
-          html += `
-            <div class="bg-slate-900 p-2 rounded-lg border border-slate-700 flex justify-between items-center">
-              <div>
-                <strong class="text-white">${p.cliente}</strong> <span class="text-slate-400 font-mono">(${p.id})</span>:
-                <span class="text-amber-200 ml-1 font-medium">${p.texto}</span>
-              </div>
-            </div>
-          `;
-          textoWA += `• ${p.cliente} (${p.id}): ${p.texto}\n`;
-        });
-        html += `</div></div>`;
+        html += `</tbody></table></div>`;
       }
 
       contenedor.innerHTML = html;
@@ -1678,21 +1766,13 @@
         const btn = document.getElementById('btn-copiar-stock');
         const original = btn.innerHTML;
         btn.innerHTML = '<i class="fa-solid fa-check"></i> ¡Copiado!';
-        btn.className = 'bg-emerald-500 text-slate-900 font-black px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 transition';
-        setTimeout(() => {
-          btn.innerHTML = original;
-          btn.className = 'bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-lg text-xs flex items-center gap-1.5 shadow transition';
-        }, 1800);
-      }).catch(err => {
-        console.error("Error al copiar reporte:", err);
+        setTimeout(() => { btn.innerHTML = original; }, 1800);
       });
     };
 
-    window.imprimirStockGeneral = function() {
-      window.print();
-    };
+    window.imprimirStockGeneral = function() { window.print(); };
 
-    // FORMATEO Y PRIORIDAD DE FECHAS
+    // FECHAS Y PRIORIDAD
     function parseFechaLocal(strFecha) {
       if (!strFecha) return null;
       const partes = strFecha.split('-');
@@ -1707,23 +1787,15 @@
     }
 
     function calcularInfoFecha(strFecha, estatus) {
-      if (!strFecha) {
-        return { tieneFecha: false, ordenScore: 999999, badgeHtml: '' };
-      }
-
+      if (!strFecha) return { tieneFecha: false, ordenScore: 999999, badgeHtml: '' };
       const fechaObj = parseFechaLocal(strFecha);
-      if (!fechaObj) {
-        return { tieneFecha: false, ordenScore: 999999, badgeHtml: '' };
-      }
+      if (!fechaObj) return { tieneFecha: false, ordenScore: 999999, badgeHtml: '' };
 
       const hoy = new Date();
       const hoyCero = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
       const fechaCero = new Date(fechaObj.getFullYear(), fechaObj.getMonth(), fechaObj.getDate());
-
-      const diffMs = fechaCero - hoyCero;
-      const diffDias = Math.round(diffMs / (1000 * 60 * 60 * 24));
+      const diffDias = Math.round((fechaCero - hoyCero) / (1000 * 60 * 60 * 24));
       const fechaBonita = formatearFechaBonita(fechaObj);
-
       const esCerrado = estatus === 'Entregado y Cerrado';
       const esTerminado = estatus === 'Terminado / Por Liquidar';
 
@@ -1733,41 +1805,31 @@
       if (esCerrado || esTerminado) {
         badgeHtml = `<span class="bg-slate-800 text-slate-400 border border-slate-700 text-xs px-2 py-0.5 rounded font-medium inline-flex items-center gap-1"><i class="fa-regular fa-calendar"></i> ${fechaBonita}</span>`;
         ordenScore = esCerrado ? 5000000 : 2000000 + diffDias;
+      } else if (diffDias < 0) {
+        badgeHtml = `<span class="bg-rose-950/90 text-rose-300 border border-rose-500/60 text-xs px-2.5 py-0.5 rounded font-black inline-flex items-center gap-1"><i class="fa-solid fa-triangle-exclamation"></i> Vencido · ${fechaBonita}</span>`;
+        ordenScore = -100 + diffDias;
+      } else if (diffDias === 0) {
+        badgeHtml = `<span class="bg-rose-600 text-white text-xs px-2.5 py-0.5 rounded font-black shadow-md shadow-rose-600/30 animate-pulse inline-flex items-center gap-1"><i class="fa-solid fa-bolt"></i> HOY · ${fechaBonita}</span>`;
+        ordenScore = 0;
+      } else if (diffDias === 1) {
+        badgeHtml = `<span class="bg-amber-500/20 text-amber-300 border border-amber-500/50 text-xs px-2.5 py-0.5 rounded font-bold inline-flex items-center gap-1"><i class="fa-solid fa-clock"></i> Mañana · ${fechaBonita}</span>`;
+        ordenScore = 1;
+      } else if (diffDias === 2) {
+        badgeHtml = `<span class="bg-yellow-500/20 text-yellow-300 border border-yellow-500/50 text-xs px-2.5 py-0.5 rounded font-bold inline-flex items-center gap-1"><i class="fa-regular fa-calendar"></i> Pasado mañana · ${fechaBonita}</span>`;
+        ordenScore = 2;
       } else {
-        if (diffDias < 0) {
-          badgeHtml = `<span class="bg-rose-950/90 text-rose-300 border border-rose-500/60 text-xs px-2.5 py-0.5 rounded font-black inline-flex items-center gap-1"><i class="fa-solid fa-triangle-exclamation"></i> Vencido · ${fechaBonita}</span>`;
-          ordenScore = -100 + diffDias;
-        } else if (diffDias === 0) {
-          badgeHtml = `<span class="bg-rose-600 text-white text-xs px-2.5 py-0.5 rounded font-black shadow-md shadow-rose-600/30 animate-pulse inline-flex items-center gap-1"><i class="fa-solid fa-bolt"></i> HOY · ${fechaBonita}</span>`;
-          ordenScore = 0;
-        } else if (diffDias === 1) {
-          badgeHtml = `<span class="bg-amber-500/20 text-amber-300 border border-amber-500/50 text-xs px-2.5 py-0.5 rounded font-bold inline-flex items-center gap-1"><i class="fa-solid fa-clock"></i> Mañana · ${fechaBonita}</span>`;
-          ordenScore = 1;
-        } else if (diffDias === 2) {
-          badgeHtml = `<span class="bg-yellow-500/20 text-yellow-300 border border-yellow-500/50 text-xs px-2.5 py-0.5 rounded font-bold inline-flex items-center gap-1"><i class="fa-regular fa-calendar"></i> Pasado mañana · ${fechaBonita}</span>`;
-          ordenScore = 2;
-        } else {
-          badgeHtml = `<span class="bg-slate-700/60 text-slate-300 border border-slate-600/60 text-xs px-2 py-0.5 rounded font-medium inline-flex items-center gap-1"><i class="fa-regular fa-calendar-days"></i> ${fechaBonita}</span>`;
-          ordenScore = diffDias;
-        }
+        badgeHtml = `<span class="bg-slate-700/60 text-slate-300 border border-slate-600/60 text-xs px-2 py-0.5 rounded font-medium inline-flex items-center gap-1"><i class="fa-regular fa-calendar-days"></i> ${fechaBonita}</span>`;
+        ordenScore = diffDias;
       }
 
-      return {
-        tieneFecha: true,
-        ordenScore: ordenScore,
-        badgeHtml: badgeHtml,
-        fechaBonita: fechaBonita
-      };
+      return { tieneFecha: true, ordenScore: ordenScore, badgeHtml: badgeHtml, fechaBonita: fechaBonita };
     }
 
     function ordenarPorPrioridad(lista) {
       return [...lista].sort((a, b) => {
         const infoA = calcularInfoFecha(a.fechaEntrega, a.estatus);
         const infoB = calcularInfoFecha(b.fechaEntrega, b.estatus);
-
-        if (infoA.ordenScore !== infoB.ordenScore) {
-          return infoA.ordenScore - infoB.ordenScore;
-        }
+        if (infoA.ordenScore !== infoB.ordenScore) return infoA.ordenScore - infoB.ordenScore;
         return (b.creadoEn || 0) - (a.creadoEn || 0);
       });
     }
@@ -1775,6 +1837,9 @@
     function renderizarVistas() {
       renderizarTaller();
       renderizarMostrador();
+      if (!document.getElementById('vista-calendario').classList.contains('hidden')) {
+        renderizarCalendario();
+      }
     }
 
     function formatDinero(num) {
@@ -1788,23 +1853,15 @@
     }
 
     function saldoPendiente(pedido) {
-      const pagado = totalPagado(pedido);
-      const total = parseFloat(pedido.total) || 0;
-      return Math.max(0, Math.round((total - pagado) * 100) / 100);
+      return Math.max(0, Math.round(((parseFloat(pedido.total) || 0) - totalPagado(pedido)) * 100) / 100);
     }
 
-    // ====================================================
-    // ACCIONES DE CHECKLIST DE DISEÑO EN TALLER
-    // ====================================================
+    // CHECKLIST DISEÑO EN TALLER
     window.toggleDisenoListo = async function(id) {
       const p = pedidos.find(item => item.id === id);
       if (!p) return;
-
       const nuevoEstado = !p.disenoListo;
-      if (nuevoEstado) {
-        enfocarInputDisenoId = id;
-      }
-
+      if (nuevoEstado) enfocarInputDisenoId = id;
       try {
         await updateDoc(doc(db, "pedidos", id), { disenoListo: nuevoEstado });
       } catch (err) {
@@ -1815,10 +1872,8 @@
     window.guardarConfirmadoPor = async function(id, valor) {
       const p = pedidos.find(item => item.id === id);
       if (!p) return;
-
       const limpio = (valor || '').trim();
       if ((p.disenoConfirmadoPor || '') === limpio) return;
-
       try {
         await updateDoc(doc(db, "pedidos", id), { disenoConfirmadoPor: limpio });
       } catch (err) {
@@ -1826,16 +1881,12 @@
       }
     };
 
-    // ====================================================
-    // VISTA TALLER (CON BUSCADOR POR CLIENTE O TÉCNICA)
-    // ====================================================
+    // VISTA TALLER
     function renderizarTaller() {
       const grid = document.getElementById('grid-taller');
       grid.innerHTML = '';
-      
+
       const activos = pedidos.filter(p => p.estatus === 'Listo para Máquina' || p.estatus === 'En Producción');
-      
-      // El contador mantiene siempre el total global de órdenes activas en taller
       document.getElementById('contador-taller').innerText = `${activos.length} Órdenes Activas`;
 
       let listaFiltrada = activos;
@@ -1861,6 +1912,7 @@
         const confirmadoPor = (p.disenoConfirmadoPor || '').replace(/"/g, '&quot;');
 
         const card = document.createElement('div');
+        card.id = `card-taller-${p.id}`;
         card.className = `bg-slate-800 rounded-xl border ${tienePendiente ? 'border-amber-500/80 shadow-amber-500/10' : 'border-slate-700'} overflow-hidden shadow-xl flex flex-col justify-between hover:border-blue-500/50 transition`;
 
         let galeriaHtml = '';
@@ -1870,9 +1922,7 @@
               <img id="img-main-${p.id}" src="${p.mockupUrls[0]}" onclick="window.abrirZoom(this.src)" class="h-48 w-full object-contain rounded cursor-pointer hover:opacity-95 transition" title="Clic para ampliar">
               ${p.mockupUrls.length > 1 ? `
                 <div class="flex gap-1.5 mt-1.5 overflow-x-auto w-full py-1 justify-center">
-                  ${p.mockupUrls.map(url => `
-                    <img src="${url}" onclick="window.cambiarImagenPrincipal('${p.id}', '${url}')" class="h-8 w-8 object-cover rounded border border-slate-600 hover:border-blue-400 cursor-pointer">
-                  `).join('')}
+                  ${p.mockupUrls.map(url => `<img src="${url}" onclick="window.cambiarImagenPrincipal('${p.id}', '${url}')" class="h-8 w-8 object-cover rounded border border-slate-600 hover:border-blue-400 cursor-pointer">`).join('')}
                 </div>
               ` : ''}
             </div>
@@ -1886,30 +1936,21 @@
                 <div>
                   <span class="text-xs font-mono font-black text-blue-400">${p.id}</span>
                   <h3 class="font-bold text-white text-sm leading-tight">${p.cliente}</h3>
-                  ${infoFecha.tieneFecha ? `
-                    <div class="mt-1.5 flex items-center">
-                      ${infoFecha.badgeHtml}
-                    </div>
-                  ` : ''}
+                  ${infoFecha.tieneFecha ? `<div class="mt-1.5 flex items-center">${infoFecha.badgeHtml}</div>` : ''}
                 </div>
 
-                <!-- COLUMNA DERECHA: ESTATUS STOCK/TÉCNICA + CHECKLIST DISEÑO -->
                 <div class="flex flex-col items-end gap-1.5">
                   <span class="text-[11px] px-2 py-0.5 rounded font-bold whitespace-nowrap ${tienePendiente ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-slate-800 text-slate-300'}">
                     ${tienePendiente ? '⚠️ STOCK PARCIAL' : p.tecnica}
                   </span>
 
-                  <!-- BOTÓN TIPO CHECKLIST: DISEÑO -->
                   <button type="button" onclick="window.toggleDisenoListo('${p.id}')" class="text-[11px] px-2.5 py-0.5 rounded font-bold inline-flex items-center gap-1.5 border transition shadow-sm ${
-                    disenoOk
-                      ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/60 hover:bg-emerald-600/35'
-                      : 'bg-rose-600/25 text-rose-300 border-rose-500/60 hover:bg-rose-600/35'
-                  }" title="${disenoOk ? 'Diseño confirmado listo para imprimir' : 'Marcar cuando el diseño esté listo para imprimir'}">
+                    disenoOk ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/60 hover:bg-emerald-600/35' : 'bg-rose-600/25 text-rose-300 border-rose-500/60 hover:bg-rose-600/35'
+                  }">
                     <i class="fa-solid ${disenoOk ? 'fa-square-check text-emerald-400' : 'fa-square text-rose-400'}"></i>
                     <span>Diseño</span>
                   </button>
 
-                  <!-- LEYENDA EDITABLE: CONFIRMADO POR -->
                   <div class="flex items-center justify-end gap-1 text-[10px] text-slate-400">
                     <span>Confirmado por:</span>
                     <input type="text" id="input-diseno-confirmado-${p.id}" value="${confirmadoPor}" placeholder="Nombre..."
@@ -1966,9 +2007,7 @@
       document.getElementById(`img-main-${idPedido}`).src = url;
     };
 
-    // ====================================================
     // VISTA MOSTRADOR
-    // ====================================================
     function renderizarMostrador() {
       const tbody = document.getElementById('tabla-mostrador-body');
       tbody.innerHTML = '';
@@ -1980,28 +2019,15 @@
       document.getElementById('badge-contador-entregados').innerText = pedidosEntregados.length;
 
       let listaMostrador = (subtabMostradorActual === 'activos') ? pedidosActivos : pedidosEntregados;
-
-      if (filtroSoloPorSurtir) {
-        listaMostrador = listaMostrador.filter(p => pedidoTienePendientesPorSurtir(p));
-      }
-
-      if (terminoBusqueda) {
-        listaMostrador = listaMostrador.filter(p => coincideConBusqueda(p, terminoBusqueda));
-      }
+      if (filtroSoloPorSurtir) listaMostrador = listaMostrador.filter(p => pedidoTienePendientesPorSurtir(p));
+      if (terminoBusqueda) listaMostrador = listaMostrador.filter(p => coincideConBusqueda(p, terminoBusqueda));
 
       const pedidosOrdenados = ordenarPorPrioridad(listaMostrador);
 
       if (pedidosOrdenados.length === 0) {
-        let mensajeVacio = (subtabMostradorActual === 'activos') 
-          ? 'No hay pedidos activos en proceso.' 
-          : 'No hay pedidos en el historial de entregados.';
-        
-        if (filtroSoloPorSurtir) {
-          mensajeVacio = 'No hay pedidos pendientes por surtir en este momento.';
-        } else if (terminoBusqueda) {
-          mensajeVacio = `No se encontraron pedidos que coincidan con "<strong>${terminoBusqueda}</strong>"`;
-        }
-
+        let mensajeVacio = (subtabMostradorActual === 'activos') ? 'No hay pedidos activos en proceso.' : 'No hay pedidos en el historial de entregados.';
+        if (filtroSoloPorSurtir) mensajeVacio = 'No hay pedidos pendientes por surtir en este momento.';
+        else if (terminoBusqueda) mensajeVacio = `No se encontraron pedidos que coincidan con "<strong>${terminoBusqueda}</strong>"`;
         tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400 font-medium">${mensajeVacio}</td></tr>`;
         return;
       }
@@ -2017,31 +2043,16 @@
         const tr = document.createElement('tr');
         tr.className = `hover:bg-slate-700/30 transition ${esCerrado ? 'opacity-70 bg-slate-900/40' : ''}`;
         tr.innerHTML = `
-          <!-- FOLIO -->
           <td class="py-3 px-3 font-mono font-bold ${esCerrado ? 'text-slate-500' : 'text-blue-400'} whitespace-nowrap align-top">${p.id}</td>
-          
-          <!-- CLIENTE -->
           <td class="py-3 px-3 align-top">
             <div class="font-bold text-white leading-tight">${p.cliente}</div>
             <div class="text-[11px] text-slate-400 leading-tight mt-0.5">${p.telefono || 'Sin tel'}</div>
           </td>
-
-          <!-- PRIORIDAD / FECHA -->
-          <td class="py-3 px-3 whitespace-nowrap align-top">
-            ${infoFecha.tieneFecha ? infoFecha.badgeHtml : '<span class="text-slate-600 text-xs">—</span>'}
-          </td>
-
-          <!-- PRENDAS Y TALLAS COMPACTAS Y AGRUPADAS -->
+          <td class="py-3 px-3 whitespace-nowrap align-top">${infoFecha.tieneFecha ? infoFecha.badgeHtml : '<span class="text-slate-600 text-xs">—</span>'}</td>
           <td class="py-3 px-3 align-top min-w-[320px]">
             ${renderizarHtmlPrendas(p, 'tabla')}
-            ${tienePendiente ? `
-              <div class="text-[11px] text-amber-400 font-medium mt-1 flex items-center gap-1 leading-tight">
-                <i class="fa-solid fa-clock"></i> ${p.prendasPendientes}
-              </div>
-            ` : ''}
+            ${tienePendiente ? `<div class="text-[11px] text-amber-400 font-medium mt-1 flex items-center gap-1 leading-tight"><i class="fa-solid fa-clock"></i> ${p.prendasPendientes}</div>` : ''}
           </td>
-
-          <!-- ESTATUS -->
           <td class="py-3 px-3 whitespace-nowrap align-top">
             <select onchange="window.actualizarEstatus('${p.id}', this.value)" class="bg-slate-900 text-xs border border-slate-700 rounded p-1.5 text-slate-200 focus:ring-0">
               <option value="Listo para Máquina" ${p.estatus === 'Listo para Máquina' ? 'selected' : ''}>🔵 Máquina</option>
@@ -2050,36 +2061,18 @@
               <option value="Entregado y Cerrado" ${p.estatus === 'Entregado y Cerrado' ? 'selected' : ''}>⚫ Entregado</option>
             </select>
           </td>
-
-          <!-- TOTAL -->
           <td class="py-3 px-2.5 text-right font-bold text-slate-200 whitespace-nowrap align-top">$${formatDinero(p.total)}</td>
-
-          <!-- PAGADO -->
           <td class="py-3 px-2.5 text-right font-bold text-emerald-400 whitespace-nowrap align-top">$${formatDinero(pagado)}</td>
-
-          <!-- SALDO -->
           <td class="py-3 px-2.5 text-right font-bold ${liquidado ? 'text-emerald-400' : 'text-rose-400'} whitespace-nowrap align-top">
             ${liquidado ? '<span class="text-[11px] bg-emerald-500/20 border border-emerald-500/40 px-2 py-0.5 rounded text-emerald-300">Liquidado</span>' : '$' + formatDinero(saldo)}
           </td>
-
-          <!-- ACCIONES -->
           <td class="py-3 px-3 text-center whitespace-nowrap align-top">
             <div class="inline-flex items-center gap-1.5">
-              <button id="btn-copy-${p.id}" onclick="window.copiarResumenJefe('${p.id}')" class="bg-emerald-700/40 hover:bg-emerald-600/60 text-emerald-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition" title="Copiar resumen para WhatsApp">
-                <i class="fa-solid fa-copy"></i> Resumen
-              </button>
-              <button onclick="window.abrirModalEditar('${p.id}')" class="bg-sky-600/30 hover:bg-sky-600/50 text-sky-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition" title="Editar pedido, mockups y tallas">
-                <i class="fa-solid fa-pen"></i> Editar
-              </button>
-              <button onclick="window.abrirModalPagos('${p.id}')" class="bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition" title="Ver o registrar pagos">
-                <i class="fa-solid fa-receipt"></i> Pagos
-              </button>
-              <button onclick="window.abrirModalGestionar('${p.id}')" class="bg-amber-600/30 hover:bg-amber-600/50 text-amber-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition" title="Gestionar stock de prendas">
-                <i class="fa-solid fa-boxes-stacked"></i> Stock
-              </button>
-              <button onclick="window.eliminarPedido('${p.id}')" class="hover:bg-rose-950/40 text-rose-400 hover:text-rose-300 p-1.5 rounded text-xs transition" title="Eliminar">
-                <i class="fa-solid fa-trash"></i>
-              </button>
+              <button id="btn-copy-${p.id}" onclick="window.copiarResumenJefe('${p.id}')" class="bg-emerald-700/40 hover:bg-emerald-600/60 text-emerald-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition"><i class="fa-solid fa-copy"></i> Resumen</button>
+              <button onclick="window.abrirModalEditar('${p.id}')" class="bg-sky-600/30 hover:bg-sky-600/50 text-sky-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition"><i class="fa-solid fa-pen"></i> Editar</button>
+              <button onclick="window.abrirModalPagos('${p.id}')" class="bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition"><i class="fa-solid fa-receipt"></i> Pagos</button>
+              <button onclick="window.abrirModalGestionar('${p.id}')" class="bg-amber-600/30 hover:bg-amber-600/50 text-amber-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition"><i class="fa-solid fa-boxes-stacked"></i> Stock</button>
+              <button onclick="window.eliminarPedido('${p.id}')" class="hover:bg-rose-950/40 text-rose-400 hover:text-rose-300 p-1.5 rounded text-xs transition"><i class="fa-solid fa-trash"></i></button>
             </div>
           </td>
         `;
@@ -2087,11 +2080,10 @@
       });
     }
 
-    // COPIAR RESUMEN PARA WHATSAPP
+    // COPIAR RESUMEN WHATSAPP
     window.copiarResumenJefe = function(id) {
       const p = pedidos.find(item => item.id === id);
       if (!p) return;
-
       const primerPago = (p.pagos && p.pagos.length > 0) ? p.pagos[0] : null;
       const anticipoMonto = primerPago ? formatDinero(primerPago.monto) : '0';
       const metodoTexto = primerPago && primerPago.metodo ? ` con ${primerPago.metodo}` : '';
@@ -2109,9 +2101,7 @@
             const t = (v.talla && v.talla !== 'undefined') ? v.talla : 'Única';
             const origen = v.origen || 'comprar';
             const clave = `${mod}__${col}__${origen}`;
-            if (!mapa[clave]) {
-              mapa[clave] = { modelo: mod, color: col, origen: origen, total: 0, tallas: {} };
-            }
+            if (!mapa[clave]) mapa[clave] = { modelo: mod, color: col, origen: origen, total: 0, tallas: {} };
             const cant = parseInt(v.cant) || 0;
             mapa[clave].total += cant;
             mapa[clave].tallas[t] = (mapa[clave].tallas[t] || 0) + cant;
@@ -2134,32 +2124,20 @@
       }
 
       const texto = `*${p.cliente}*\n${bloquePrendas}\n*(Total $${formatDinero(p.total)}) Anticipo${metodoTexto} ($${anticipoMonto})*`;
-
       navigator.clipboard.writeText(texto).then(() => {
         const btn = document.getElementById(`btn-copy-${id}`);
         if (btn) {
           const original = btn.innerHTML;
           btn.innerHTML = '<i class="fa-solid fa-check"></i> Copiado';
-          btn.className = 'bg-emerald-500 text-slate-900 px-2 py-1 rounded text-xs font-bold transition';
-          setTimeout(() => {
-            btn.innerHTML = original;
-            btn.className = 'bg-emerald-700/40 hover:bg-emerald-600/60 text-emerald-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition';
-          }, 1800);
+          setTimeout(() => { btn.innerHTML = original; }, 1800);
         }
-      }).catch(err => {
-        console.error("Error al copiar:", err);
       });
     };
 
-    // IMPRIMIR HOJA GENERAL DE TALLER
     window.imprimirListaTaller = function() {
       const activos = pedidos.filter(p => p.estatus === 'Listo para Máquina' || p.estatus === 'En Producción');
       const pedidosTaller = ordenarPorPrioridad(activos);
-
-      if (pedidosTaller.length === 0) {
-        alert("No hay órdenes pendientes en máquina para imprimir.");
-        return;
-      }
+      if (pedidosTaller.length === 0) { alert("No hay órdenes pendientes en máquina para imprimir."); return; }
 
       const hoy = new Date();
       document.getElementById('print-fecha-hoy').innerText = hoy.toLocaleDateString() + ' ' + hoy.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -2171,32 +2149,24 @@
       pedidosTaller.forEach(p => {
         const infoFecha = calcularInfoFecha(p.fechaEntrega, p.estatus);
         const tienePendiente = p.prendasPendientes && p.prendasPendientes.trim() !== '';
-
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td class="p-1.5 border-r border-gray-300 font-mono font-bold text-center">${p.id}</td>
           <td class="p-1.5 border-r border-gray-300 font-bold">${p.cliente}</td>
           <td class="p-1.5 border-r border-gray-300 font-semibold">${infoFecha.tieneFecha ? infoFecha.fechaBonita : 'Por definir'}</td>
           <td class="p-1.5 border-r border-gray-300">${p.tecnica}</td>
-          <td class="p-1.5 border-r border-gray-300">
-            <div class="font-bold">${p.prendas}</div>
-            <div class="text-[10px] text-gray-600 mt-0.5">Ubicaciones: ${p.ubicaciones || 'Ver mockup'}</div>
-          </td>
-          <td class="p-1.5 border-r border-gray-300 ${tienePendiente ? 'font-bold text-amber-800' : 'text-emerald-800'}">
-            ${tienePendiente ? `⚠️ FALTA: ${p.prendasPendientes}` : '✓ Completo en taller'}
-          </td>
+          <td class="p-1.5 border-r border-gray-300"><div class="font-bold">${p.prendas}</div><div class="text-[10px] text-gray-600 mt-0.5">Ubicaciones: ${p.ubicaciones || 'Ver mockup'}</div></td>
+          <td class="p-1.5 border-r border-gray-300 ${tienePendiente ? 'font-bold text-amber-800' : 'text-emerald-800'}">${tienePendiente ? `⚠️ FALTA: ${p.prendasPendientes}` : '✓ Completo en taller'}</td>
           <td class="p-1.5 text-center text-sm font-bold">[ &nbsp; ]</td>
         `;
         tbody.appendChild(tr);
       });
-
       window.print();
     };
 
-    // PROCESAMIENTO Y COMPRESIÓN DE IMÁGENES
+    // IMÁGENES MOCKUP
     window.previsualizarSubidas = function(input, modo) {
       if (!input.files || input.files.length === 0) return;
-
       const limiteMax = 6;
       const existentes = (modo === 'nuevo') ? imagenesTemporales.length : imagenesEdicion.length;
       if (existentes + input.files.length > limiteMax) {
@@ -2208,7 +2178,6 @@
       Array.from(input.files).forEach(file => {
         const img = new Image();
         const reader = new FileReader();
-
         reader.onload = function(e) {
           img.src = e.target.result;
           img.onload = function() {
@@ -2216,31 +2185,17 @@
             const MAX_WIDTH = 900;
             let width = img.width;
             let height = img.height;
-
-            if (width > MAX_WIDTH) {
-              height *= MAX_WIDTH / width;
-              width = MAX_WIDTH;
-            }
-
+            if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
             canvas.width = width;
             canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, width, height);
-
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
             const optimizada = canvas.toDataURL('image/jpeg', 0.75);
-
-            if (modo === 'nuevo') {
-              imagenesTemporales.push(optimizada);
-              renderizarPreviewsNuevo();
-            } else {
-              imagenesEdicion.push(optimizada);
-              renderizarPreviewsEdicion();
-            }
+            if (modo === 'nuevo') { imagenesTemporales.push(optimizada); renderizarPreviewsNuevo(); }
+            else { imagenesEdicion.push(optimizada); renderizarPreviewsEdicion(); }
           };
         };
         reader.readAsDataURL(file);
       });
-
       input.value = '';
     };
 
@@ -2248,14 +2203,10 @@
       const cont = document.getElementById('preview-container');
       cont.innerHTML = '';
       document.getElementById('contador-imagenes-subidas').innerText = `${imagenesTemporales.length} / 6`;
-
       imagenesTemporales.forEach((url, idx) => {
         const div = document.createElement('div');
         div.className = 'relative group';
-        div.innerHTML = `
-          <img src="${url}" class="w-12 h-12 object-cover rounded border border-slate-600 shadow">
-          <button type="button" onclick="window.quitarImagenNuevo(${idx})" class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold hover:bg-rose-500 shadow">&times;</button>
-        `;
+        div.innerHTML = `<img src="${url}" class="w-12 h-12 object-cover rounded border border-slate-600 shadow"><button type="button" onclick="window.quitarImagenNuevo(${idx})" class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold">&times;</button>`;
         cont.appendChild(div);
       });
     }
@@ -2264,41 +2215,25 @@
       const cont = document.getElementById('edit-preview-container');
       cont.innerHTML = '';
       document.getElementById('edit-contador-imagenes').innerText = `${imagenesEdicion.length} / 6`;
-
       imagenesEdicion.forEach((url, idx) => {
         const div = document.createElement('div');
         div.className = 'relative group';
-        div.innerHTML = `
-          <img src="${url}" class="w-12 h-12 object-cover rounded border border-slate-600 shadow">
-          <button type="button" onclick="window.quitarImagenEdicion(${idx})" class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold hover:bg-rose-500 shadow">&times;</button>
-        `;
+        div.innerHTML = `<img src="${url}" class="w-12 h-12 object-cover rounded border border-slate-600 shadow"><button type="button" onclick="window.quitarImagenEdicion(${idx})" class="absolute -top-1.5 -right-1.5 bg-rose-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-bold">&times;</button>`;
         cont.appendChild(div);
       });
     }
 
-    window.quitarImagenNuevo = function(idx) {
-      imagenesTemporales.splice(idx, 1);
-      renderizarPreviewsNuevo();
-    };
+    window.quitarImagenNuevo = function(idx) { imagenesTemporales.splice(idx, 1); renderizarPreviewsNuevo(); };
+    window.quitarImagenEdicion = function(idx) { imagenesEdicion.splice(idx, 1); renderizarPreviewsEdicion(); };
 
-    window.quitarImagenEdicion = function(idx) {
-      imagenesEdicion.splice(idx, 1);
-      renderizarPreviewsEdicion();
-    };
-
-    // REGISTRO DE NUEVO PEDIDO
+    // NUEVO PEDIDO
     window.abrirModalNuevoPedido = function() {
       imagenesTemporales = [];
       renderizarPreviewsNuevo();
       document.getElementById('form-pedido').reset();
-      
-      const check = document.getElementById('check-tallas-pendientes');
-      check.checked = false;
+      document.getElementById('check-tallas-pendientes').checked = false;
       document.getElementById('seccion-variantes-nuevo').classList.remove('hidden');
-
-      const cont = document.getElementById('contenedor-variantes-nuevo');
-      cont.innerHTML = '';
-      
+      document.getElementById('contenedor-variantes-nuevo').innerHTML = '';
       agregarFilaVariante('contenedor-variantes-nuevo', 'nuevo');
       document.getElementById('modal-nuevo-pedido').classList.remove('hidden');
     };
@@ -2311,17 +2246,13 @@
     window.sugerirMitadAnticipo = function() {
       const total = parseFloat(document.getElementById('input-total').value) || 0;
       const anticipoInput = document.getElementById('input-anticipo');
-      if (anticipoInput.value === '' && total > 0) {
-        anticipoInput.value = (Math.round((total * 0.5) * 100) / 100).toString();
-      }
+      if (anticipoInput.value === '' && total > 0) anticipoInput.value = (Math.round((total * 0.5) * 100) / 100).toString();
     };
 
     window.calcularSaldoInicial = function() {
       const total = parseFloat(document.getElementById('input-total').value) || 0;
-      const anticipoInput = document.getElementById('input-anticipo');
-      const anticipo = parseFloat(anticipoInput.value) || 0;
-      const saldo = Math.max(0, Math.round((total - anticipo) * 100) / 100);
-      document.getElementById('input-saldo').value = saldo.toString();
+      const anticipo = parseFloat(document.getElementById('input-anticipo').value) || 0;
+      document.getElementById('input-saldo').value = Math.max(0, Math.round((total - anticipo) * 100) / 100).toString();
     };
 
     window.guardarPedido = async function(e) {
@@ -2336,21 +2267,11 @@
       const metodoAnticipo = document.getElementById('input-metodo-anticipo').value;
       const comprobanteAnticipo = (document.getElementById('input-comprobante-anticipo').value || '').trim();
       const linkDisenos = (document.getElementById('input-link-disenos').value || '').trim();
-
       const infoPrendas = recopilarPrendas(true);
 
       const hoy = new Date();
       const fechaHora = hoy.toLocaleDateString() + ' ' + hoy.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-      const pagosIniciales = [];
-      if (anticipo > 0) {
-        pagosIniciales.push({
-          monto: anticipo,
-          metodo: metodoAnticipo,
-          fecha: fechaHora,
-          comprobanteUrl: comprobanteAnticipo
-        });
-      }
+      const pagosIniciales = anticipo > 0 ? [{ monto: anticipo, metodo: metodoAnticipo, fecha: fechaHora, comprobanteUrl: comprobanteAnticipo }] : [];
 
       const nuevoPedido = {
         cliente: document.getElementById('input-cliente').value,
@@ -2383,7 +2304,7 @@
       }
     };
 
-    // MODAL EDITAR PEDIDO
+    // EDITAR PEDIDO
     window.abrirModalEditar = function(id) {
       const p = pedidos.find(item => item.id === id);
       if (!p) return;
@@ -2406,11 +2327,9 @@
       contenedor.innerHTML = '';
 
       if (p.prendasEstructura && p.prendasEstructura.variantes) {
-        const est = p.prendasEstructura;
-        checkPendiente.checked = !!est.tallasPendientes;
-
-        if (est.variantes && est.variantes.length > 0) {
-          est.variantes.forEach(v => agregarFilaVariante('contenedor-variantes-edit', 'edit', v));
+        checkPendiente.checked = !!p.prendasEstructura.tallasPendientes;
+        if (p.prendasEstructura.variantes.length > 0) {
+          p.prendasEstructura.variantes.forEach(v => agregarFilaVariante('contenedor-variantes-edit', 'edit', v));
         } else {
           agregarFilaVariante('contenedor-variantes-edit', 'edit');
         }
@@ -2423,9 +2342,7 @@
       document.getElementById('modal-editar-pedido').classList.remove('hidden');
     };
 
-    window.cerrarModalEditar = function() {
-      document.getElementById('modal-editar-pedido').classList.add('hidden');
-    };
+    window.cerrarModalEditar = function() { document.getElementById('modal-editar-pedido').classList.add('hidden'); };
 
     window.guardarEdicionPedido = async function(e) {
       e.preventDefault();
@@ -2435,8 +2352,6 @@
       btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Guardando...';
 
       const infoPrendas = recopilarPrendas(false);
-      const linkDisenos = (document.getElementById('edit-link-disenos').value || '').trim();
-
       const dataActualizada = {
         cliente: document.getElementById('edit-cliente').value,
         telefono: document.getElementById('edit-telefono').value,
@@ -2445,30 +2360,24 @@
         prendas: infoPrendas.texto,
         prendasEstructura: infoPrendas.estructura,
         ubicaciones: document.getElementById('edit-ubicaciones').value,
-        linkDisenos: linkDisenos,
+        linkDisenos: (document.getElementById('edit-link-disenos').value || '').trim(),
         mockupUrls: [...imagenesEdicion],
         total: parseFloat(document.getElementById('edit-total').value) || 0
       };
-
-      if (infoPrendas.prendasPendientes !== undefined) {
-        dataActualizada.prendasPendientes = infoPrendas.prendasPendientes;
-      }
+      if (infoPrendas.prendasPendientes !== undefined) dataActualizada.prendasPendientes = infoPrendas.prendasPendientes;
 
       try {
         await updateDoc(doc(db, "pedidos", id), dataActualizada);
         cerrarModalEditar();
       } catch (err) {
         console.error("Error al actualizar pedido:", err);
-        alert("Ocurrió un error al actualizar los datos.");
       } finally {
         btn.disabled = false;
         btn.innerHTML = 'Guardar Cambios';
       }
     };
 
-    // ====================================================
-    // MODAL PAGOS (CON AGREGAR / EDITAR COMPROBANTE EN HISTORIAL)
-    // ====================================================
+    // PAGOS Y COMPROBANTES
     window.abrirModalPagos = function(id) {
       const p = pedidos.find(item => item.id === id);
       if (!p) return;
@@ -2476,7 +2385,6 @@
       document.getElementById('modal-pagos-id').value = p.id;
       document.getElementById('modal-pagos-subtitulo').innerText = `${p.id} — ${p.cliente}`;
       document.getElementById('modal-pagos-total').innerText = `$${formatDinero(p.total)}`;
-      
       const pagado = totalPagado(p);
       const saldo = saldoPendiente(p);
       document.getElementById('modal-pagos-pagado').innerText = `$${formatDinero(pagado)}`;
@@ -2499,13 +2407,9 @@
                 <a href="${linkComp}" target="_blank" rel="noopener noreferrer" class="bg-sky-600/25 hover:bg-sky-600/40 text-sky-300 border border-sky-500/40 px-2 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-1 transition">
                   <i class="fa-solid fa-image"></i> Ver comprobante
                 </a>
-                <button type="button" onclick="window.editarComprobantePago('${p.id}', ${idx})" class="text-slate-400 hover:text-sky-300 text-[10px] p-1" title="Editar o quitar link de comprobante">
-                  <i class="fa-solid fa-pen"></i>
-                </button>
+                <button type="button" onclick="window.editarComprobantePago('${p.id}', ${idx})" class="text-slate-400 hover:text-sky-300 text-[10px] p-1" title="Editar o quitar link"><i class="fa-solid fa-pen"></i></button>
               ` : `
-                <button type="button" onclick="window.editarComprobantePago('${p.id}', ${idx})" class="bg-slate-700/70 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-600 px-2 py-0.5 rounded text-[10px] font-semibold inline-flex items-center gap-1 transition" title="Adjuntar link de comprobante Drive">
-                  <i class="fa-solid fa-plus"></i> Comprobante
-                </button>
+                <button type="button" onclick="window.editarComprobantePago('${p.id}', ${idx})" class="bg-slate-700/70 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-600 px-2 py-0.5 rounded text-[10px] font-semibold inline-flex items-center gap-1 transition"><i class="fa-solid fa-plus"></i> Comprobante</button>
               `}
             </div>
             <span class="text-[10px] text-slate-400 whitespace-nowrap">${pago.fecha || ''}</span>
@@ -2518,94 +2422,71 @@
 
       const formAbono = document.getElementById('form-nuevo-abono');
       document.getElementById('input-abono-comprobante').value = '';
-
       if (saldo <= 0.001) {
         formAbono.classList.add('hidden');
       } else {
         formAbono.classList.remove('hidden');
         document.getElementById('input-abono-monto').value = saldo.toString();
       }
-
       document.getElementById('modal-pagos').classList.remove('hidden');
     };
 
     window.editarComprobantePago = async function(pedidoId, indexPago) {
       const p = pedidos.find(item => item.id === pedidoId);
       if (!p || !p.pagos || !p.pagos[indexPago]) return;
-
       const actual = p.pagos[indexPago].comprobanteUrl || '';
       const nuevoLink = prompt("Pega el enlace de Google Drive del comprobante (déjalo vacío para quitarlo):", actual);
-
       if (nuevoLink === null) return;
 
       const pagosActualizados = [...p.pagos];
-      pagosActualizados[indexPago] = {
-        ...pagosActualizados[indexPago],
-        comprobanteUrl: nuevoLink.trim()
-      };
-
+      pagosActualizados[indexPago] = { ...pagosActualizados[indexPago], comprobanteUrl: nuevoLink.trim() };
       try {
         await updateDoc(doc(db, "pedidos", pedidoId), { pagos: pagosActualizados });
         abrirModalPagos(pedidoId);
       } catch (err) {
-        console.error("Error al guardar comprobante en movimiento:", err);
-        alert("No se pudo actualizar el enlace del comprobante.");
+        console.error(err);
       }
     };
 
-    window.cerrarModalPagos = function() {
-      document.getElementById('modal-pagos').classList.add('hidden');
-    };
+    window.cerrarModalPagos = function() { document.getElementById('modal-pagos').classList.add('hidden'); };
 
     window.agregarAbono = async function() {
       const id = document.getElementById('modal-pagos-id').value;
       const monto = parseFloat(document.getElementById('input-abono-monto').value);
       const metodo = document.getElementById('input-abono-metodo').value;
       const comprobanteUrl = (document.getElementById('input-abono-comprobante').value || '').trim();
-
-      if (!monto || monto <= 0) {
-        alert('Ingresa un monto válido.');
-        return;
-      }
+      if (!monto || monto <= 0) { alert('Ingresa un monto válido.'); return; }
 
       const p = pedidos.find(item => item.id === id);
       if (!p) return;
-
       const pagosActuales = p.pagos ? [...p.pagos] : [];
       const hoy = new Date();
-      const fechaHora = hoy.toLocaleDateString() + ' ' + hoy.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-      pagosActuales.push({ 
-        monto, 
-        metodo, 
-        fecha: fechaHora,
-        comprobanteUrl: comprobanteUrl
+      pagosActuales.push({
+        monto,
+        metodo,
+        fecha: hoy.toLocaleDateString() + ' ' + hoy.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        comprobanteUrl
       });
 
       try {
         await updateDoc(doc(db, "pedidos", id), { pagos: pagosActuales });
         abrirModalPagos(id);
       } catch (err) {
-        console.error("Error al actualizar abono:", err);
+        console.error(err);
       }
     };
 
-    // ====================================================
-    // MODAL GESTIONAR STOCK INDIVIDUAL (POR ORDEN)
-    // ====================================================
+    // GESTIONAR STOCK INDIVIDUAL
     window.abrirModalGestionar = function(id) {
       const p = pedidos.find(item => item.id === id);
       if (!p) return;
-
       document.getElementById('modal-gestionar-id').value = p.id;
       document.getElementById('modal-gestionar-subtitulo').innerText = `${p.id} — ${p.cliente}`;
-      
       const contenedorLista = document.getElementById('modal-gestionar-lista-interactiva');
       const bloqueLegacy = document.getElementById('bloque-notas-viejas-stock');
       const inputLegacy = document.getElementById('modal-gestionar-input-pendientes-legacy');
 
       variantesGestionEnCurso = [];
-
       if (p.prendasEstructura && Array.isArray(p.prendasEstructura.variantes) && p.prendasEstructura.variantes.length > 0) {
         bloqueLegacy.classList.add('hidden');
         variantesGestionEnCurso = p.prendasEstructura.variantes.map(v => ({
@@ -2619,113 +2500,57 @@
         inputLegacy.value = p.prendasPendientes || '';
         actualizarBarraEstadoStockLegacy(p.prendasPendientes);
       }
-
       document.getElementById('modal-gestionar-prendas').classList.remove('hidden');
     };
 
-    window.cerrarModalGestionar = function() {
-      document.getElementById('modal-gestionar-prendas').classList.add('hidden');
-    };
+    window.cerrarModalGestionar = function() { document.getElementById('modal-gestionar-prendas').classList.add('hidden'); };
 
     function renderizarFilasGestionStock() {
       const contenedor = document.getElementById('modal-gestionar-lista-interactiva');
       contenedor.innerHTML = '';
-
-      let totalPiezasOrden = 0;
-      let totalPiezasRecibidas = 0;
-      let totalPiezasPendientes = 0;
+      let totalPiezasOrden = 0, totalPiezasRecibidas = 0, totalPiezasPendientes = 0;
 
       variantesGestionEnCurso.forEach((v, index) => {
         const cant = parseInt(v.cant) || 0;
         const recibidas = Math.min(cant, Math.max(0, parseInt(v.recibidas) || 0));
         const falta = Math.max(0, cant - recibidas);
         const esCompleto = falta === 0;
-
-        totalPiezasOrden += cant;
-        totalPiezasRecibidas += recibidas;
-        totalPiezasPendientes += falta;
+        totalPiezasOrden += cant; totalPiezasRecibidas += recibidas; totalPiezasPendientes += falta;
 
         const mod = v.modelo || 'Prenda';
         const col = (v.color && v.color !== 'undefined') ? v.color : '';
         const t = (v.talla && v.talla !== 'undefined') ? v.talla : 'Única';
-        const esCliente = v.origen === 'cliente';
 
         const fila = document.createElement('div');
-        fila.className = `p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 transition ${
-          esCompleto 
-            ? 'bg-emerald-950/20 border-emerald-500/40' 
-            : (recibidas > 0 ? 'bg-amber-950/20 border-amber-500/40' : 'bg-slate-900 border-slate-700/80')
-        }`;
-
+        fila.className = `p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 transition ${esCompleto ? 'bg-emerald-950/20 border-emerald-500/40' : (recibidas > 0 ? 'bg-amber-950/20 border-amber-500/40' : 'bg-slate-900 border-slate-700/80')}`;
         fila.innerHTML = `
           <div class="flex items-center gap-2.5 min-w-[200px]">
-            <button type="button" onclick="window.toggleSurtirTodo(${index})" class="w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs border transition ${
-              esCompleto 
-                ? 'bg-emerald-500 text-slate-950 border-emerald-400' 
-                : 'bg-slate-800 text-slate-400 border-slate-600 hover:border-emerald-400'
-            }" title="Marcar como totalmente surtido">
-              <i class="fa-solid fa-check"></i>
-            </button>
+            <button type="button" onclick="window.toggleSurtirTodo(${index})" class="w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs border transition ${esCompleto ? 'bg-emerald-500 text-slate-950 border-emerald-400' : 'bg-slate-800 text-slate-400 border-slate-600'}"><i class="fa-solid fa-check"></i></button>
             <div>
-              <div class="font-bold text-white text-xs leading-tight">
-                ${mod} ${col} <span class="text-sky-400">(${t})</span>
-                ${esCliente ? '<span class="text-[9px] bg-emerald-900/60 text-emerald-300 px-1 py-0.2 rounded ml-1 font-semibold">Trajo Cliente</span>' : ''}
-              </div>
-              <div class="text-[11px] mt-0.5 font-medium ${esCompleto ? 'text-emerald-400' : (recibidas > 0 ? 'text-amber-300' : 'text-slate-400')}">
-                ${esCompleto ? '✓ Totalmente recibido' : (recibidas > 0 ? `Llegaron ${recibidas} de ${cant} (Faltan ${falta})` : `Pendiente por surtir (${falta} piezas)`)}
-              </div>
+              <div class="font-bold text-white text-xs leading-tight">${mod} ${col} <span class="text-sky-400">(${t})</span></div>
+              <div class="text-[11px] mt-0.5 font-medium ${esCompleto ? 'text-emerald-400' : 'text-amber-300'}">${esCompleto ? '✓ Totalmente recibido' : `Llegaron ${recibidas} de ${cant} (Faltan ${falta})`}</div>
             </div>
           </div>
-
           <div class="flex items-center gap-1.5">
-            <button type="button" onclick="window.ajustarRecibidas(${index}, -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 flex items-center justify-center font-bold text-xs shadow transition">-</button>
+            <button type="button" onclick="window.ajustarRecibidas(${index}, -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold text-xs">-</button>
             <span class="w-10 text-center font-black font-mono text-sm ${esCompleto ? 'text-emerald-400' : 'text-white'}">${recibidas} / ${cant}</span>
-            <button type="button" onclick="window.ajustarRecibidas(${index}, 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 flex items-center justify-center font-bold text-xs shadow transition">+</button>
-            <button type="button" onclick="window.toggleSurtirTodo(${index})" class="ml-1 text-[11px] font-bold px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
-              ${esCompleto ? 'Desmarcar' : 'Surtir Todo'}
-            </button>
+            <button type="button" onclick="window.ajustarRecibidas(${index}, 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold text-xs">+</button>
+            <button type="button" onclick="window.toggleSurtirTodo(${index})" class="ml-1 text-[11px] font-bold px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">${esCompleto ? 'Desmarcar' : 'Surtir Todo'}</button>
           </div>
         `;
         contenedor.appendChild(fila);
       });
 
       const barra = document.getElementById('modal-gestionar-barra-estado');
-      if (totalPiezasPendientes === 0) {
-        barra.className = 'p-3 rounded-xl border bg-emerald-950/40 border-emerald-500/50 flex items-center justify-between text-emerald-300';
-        barra.innerHTML = `
-          <div class="flex items-center gap-2">
-            <i class="fa-solid fa-circle-check text-base text-emerald-400"></i>
-            <div>
-              <strong class="block text-xs font-bold leading-tight">Prendas 100% Completas</strong>
-              <span class="text-[10px] text-emerald-400/80">Listas en taller para producción</span>
-            </div>
-          </div>
-          <span class="text-xs font-mono font-bold">${totalPiezasRecibidas} de ${totalPiezasOrden} piezas</span>
-        `;
-      } else {
-        barra.className = 'p-3 rounded-xl border bg-amber-950/40 border-amber-500/50 flex items-center justify-between text-amber-300';
-        barra.innerHTML = `
-          <div class="flex items-center gap-2">
-            <i class="fa-solid fa-boxes-packing text-base text-amber-400"></i>
-            <div>
-              <strong class="block text-xs font-bold leading-tight">Stock Parcial: Faltan ${totalPiezasPendientes} piezas</strong>
-              <span class="text-[10px] text-amber-300/80">Se actualizará la lista de compras automáticamente</span>
-            </div>
-          </div>
-          <span class="text-xs font-mono font-bold">${totalPiezasRecibidas} de ${totalPiezasOrden} recibidas</span>
-        `;
-      }
+      barra.className = totalPiezasPendientes === 0
+        ? 'p-3 rounded-xl border bg-emerald-950/40 border-emerald-500/50 flex items-center justify-between text-emerald-300'
+        : 'p-3 rounded-xl border bg-amber-950/40 border-amber-500/50 flex items-center justify-between text-amber-300';
+      barra.innerHTML = `<strong class="text-xs font-bold">${totalPiezasPendientes === 0 ? 'Prendas 100% Completas' : `Stock Parcial: Faltan ${totalPiezasPendientes} piezas`}</strong><span class="text-xs font-mono font-bold">${totalPiezasRecibidas} de ${totalPiezasOrden}</span>`;
     }
 
     function actualizarBarraEstadoStockLegacy(textoPendientes) {
       const barra = document.getElementById('modal-gestionar-barra-estado');
-      if (!textoPendientes || textoPendientes.trim() === '') {
-        barra.className = 'p-3 rounded-xl border bg-emerald-950/40 border-emerald-500/50 flex items-center gap-2 text-emerald-300';
-        barra.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-400"></i> <strong class="text-xs font-bold">100% Completa en taller</strong>';
-      } else {
-        barra.className = 'p-3 rounded-xl border bg-amber-950/40 border-amber-500/50 flex items-center gap-2 text-amber-300';
-        barra.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-400"></i> <span class="text-xs font-medium">Faltante: ${textoPendientes}</span>`;
-      }
+      barra.innerHTML = `<strong class="text-xs font-bold">${!textoPendientes ? '100% Completa en taller' : `Faltante: ${textoPendientes}`}</strong>`;
     }
 
     window.toggleSurtirTodo = function(index) {
@@ -2740,8 +2565,7 @@
       const v = variantesGestionEnCurso[index];
       if (!v) return;
       const cant = parseInt(v.cant) || 0;
-      const actual = parseInt(v.recibidas) || 0;
-      v.recibidas = Math.min(cant, Math.max(0, actual + delta));
+      v.recibidas = Math.min(cant, Math.max(0, (parseInt(v.recibidas) || 0) + delta));
       renderizarFilasGestionStock();
     };
 
@@ -2751,63 +2575,41 @@
       if (!p) return;
 
       let dataUpdate = {};
-
       if (variantesGestionEnCurso.length > 0) {
         const faltantes = [];
         variantesGestionEnCurso.forEach(v => {
           if (v.origen === 'comprar') {
             const falta = Math.max(0, (parseInt(v.cant) || 0) - (parseInt(v.recibidas) || 0));
-            if (falta > 0) {
-              const colTxt = (v.color && v.color !== 'undefined') ? ` ${v.color}` : '';
-              faltantes.push(`${falta} ${v.modelo}${colTxt} (${v.talla})`);
-            }
+            if (falta > 0) faltantes.push(`${falta} ${v.modelo}${v.color ? ' ' + v.color : ''} (${v.talla})`);
           }
         });
-
-        const textoPendientesFinal = faltantes.length > 0 ? `Falta surtir: ${faltantes.join(', ')}` : '';
-
         dataUpdate = {
-          prendasPendientes: textoPendientesFinal,
+          prendasPendientes: faltantes.length > 0 ? `Falta surtir: ${faltantes.join(', ')}` : '',
           "prendasEstructura.variantes": variantesGestionEnCurso
         };
       } else {
-        const textoLegacy = document.getElementById('modal-gestionar-input-pendientes-legacy').value.trim();
-        dataUpdate = {
-          prendasPendientes: textoLegacy
-        };
+        dataUpdate = { prendasPendientes: document.getElementById('modal-gestionar-input-pendientes-legacy').value.trim() };
       }
 
       try {
         await updateDoc(doc(db, "pedidos", id), dataUpdate);
         cerrarModalGestionar();
       } catch (err) {
-        console.error("Error al actualizar estado de stock:", err);
+        console.error(err);
       }
     };
 
     window.marcarTerminado = async function(id) {
-      try {
-        await updateDoc(doc(db, "pedidos", id), { estatus: 'Terminado / Por Liquidar' });
-      } catch (err) {
-        console.error("Error al cambiar estatus:", err);
-      }
+      try { await updateDoc(doc(db, "pedidos", id), { estatus: 'Terminado / Por Liquidar' }); } catch (err) { console.error(err); }
     };
 
     window.actualizarEstatus = async function(id, nuevoEstatus) {
-      try {
-        await updateDoc(doc(db, "pedidos", id), { estatus: nuevoEstatus });
-      } catch (err) {
-        console.error("Error al actualizar estatus:", err);
-      }
+      try { await updateDoc(doc(db, "pedidos", id), { estatus: nuevoEstatus }); } catch (err) { console.error(err); }
     };
 
     window.eliminarPedido = async function(id) {
       if (confirm(`¿Eliminar pedido ${id}? Esta acción lo borrará para todos en la nube.`)) {
-        try {
-          await deleteDoc(doc(db, "pedidos", id));
-        } catch (err) {
-          console.error("Error al eliminar pedido:", err);
-        }
+        try { await deleteDoc(doc(db, "pedidos", id)); } catch (err) { console.error(err); }
       }
     };
 
@@ -2816,9 +2618,7 @@
       document.getElementById('modal-zoom').classList.remove('hidden');
     };
 
-    window.cerrarZoom = function() {
-      document.getElementById('modal-zoom').classList.add('hidden');
-    };
+    window.cerrarZoom = function() { document.getElementById('modal-zoom').classList.add('hidden'); };
   </script>
 </body>
 </html>
