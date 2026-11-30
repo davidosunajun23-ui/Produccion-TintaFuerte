@@ -79,15 +79,23 @@
 
     <!-- VISTA TALLER -->
     <section id="vista-taller">
-      <div class="flex flex-wrap justify-between items-center gap-3 mb-6">
+      <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
         <div>
           <h2 class="text-2xl font-black tracking-wide text-blue-400 flex items-center gap-2">
             <i class="fa-solid fa-scissors"></i> ÓRDENES ACTIVAS EN TALLER
           </h2>
           <p class="text-xs text-slate-400">Ordenadas por urgencia: HOY, Mañana y Pasado mañana primero</p>
         </div>
+
+        <!-- BUSCADOR EN VISTA TALLER (CLIENTE O TÉCNICA) -->
+        <div class="relative flex-1 max-w-sm min-w-[230px]">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-2.5 text-slate-400 text-xs"></i>
+          <input type="text" id="input-buscador-taller" oninput="filtrarTallerEnTiempoReal()" placeholder="Buscar cliente o técnica..." class="w-full bg-slate-800 border border-slate-700 rounded-xl pl-9 pr-8 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 transition shadow-inner">
+          <button id="btn-limpiar-busqueda-taller" onclick="limpiarBuscadorTaller()" class="hidden absolute right-2.5 top-1.5 text-slate-400 hover:text-white text-sm font-bold">&times;</button>
+        </div>
+
         <div class="flex items-center gap-3">
-          <span id="contador-taller" class="bg-blue-500/20 text-blue-400 border border-blue-500/40 text-xs px-3 py-1.5 rounded-full font-bold">0 Órdenes</span>
+          <span id="contador-taller" class="bg-blue-500/20 text-blue-400 border border-blue-500/40 text-xs px-3 py-1.5 rounded-full font-bold">0 Órdenes Activas</span>
           <button onclick="window.imprimirListaTaller()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition">
             <i class="fa-solid fa-print text-blue-400"></i> Imprimir Lista de Pendientes
           </button>
@@ -722,6 +730,7 @@
     let subtabMostradorActual = 'activos';
     let filtroSoloPorSurtir = false;
     let terminoBusqueda = '';
+    let terminoBusquedaTaller = '';
     let variantesGestionEnCurso = [];
     let enfocarInputDisenoId = null;
     const TALLAS_DISPONIBLES = ['2XCH', 'XCH', 'CH', 'M', 'G', 'XG', '2XG', '3XG', 'Unitalla'];
@@ -880,6 +889,38 @@
 
     function normalizarTexto(txt) {
       return (txt || '').toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    }
+
+    // ====================================================
+    // BUSCADOR EN VISTA TALLER (SOLO CLIENTE O TÉCNICA)
+    // ====================================================
+    window.filtrarTallerEnTiempoReal = function() {
+      const input = document.getElementById('input-buscador-taller');
+      const btnLimpiar = document.getElementById('btn-limpiar-busqueda-taller');
+      terminoBusquedaTaller = normalizarTexto(input.value);
+
+      if (terminoBusquedaTaller.length > 0) {
+        btnLimpiar.classList.remove('hidden');
+      } else {
+        btnLimpiar.classList.add('hidden');
+      }
+
+      renderizarTaller();
+    };
+
+    window.limpiarBuscadorTaller = function() {
+      const input = document.getElementById('input-buscador-taller');
+      input.value = '';
+      terminoBusquedaTaller = '';
+      document.getElementById('btn-limpiar-busqueda-taller').classList.add('hidden');
+      renderizarTaller();
+    };
+
+    function coincideConBusquedaTaller(pedido, termino) {
+      if (!termino) return true;
+      const palabras = termino.split(/\s+/).filter(p => p.length > 0);
+      const textoClienteTecnica = normalizarTexto(`${pedido.cliente || ''} ${pedido.tecnica || ''}`);
+      return palabras.every(palabra => textoClienteTecnica.includes(palabra));
     }
 
     function pedidoTienePendientesPorSurtir(pedido) {
@@ -1786,19 +1827,29 @@
     };
 
     // ====================================================
-    // VISTA TALLER (CON CHECKLIST DISEÑO + CONFIRMADO POR)
+    // VISTA TALLER (CON BUSCADOR POR CLIENTE O TÉCNICA)
     // ====================================================
     function renderizarTaller() {
       const grid = document.getElementById('grid-taller');
       grid.innerHTML = '';
       
       const activos = pedidos.filter(p => p.estatus === 'Listo para Máquina' || p.estatus === 'En Producción');
-      const pedidosTaller = ordenarPorPrioridad(activos);
+      
+      // El contador mantiene siempre el total global de órdenes activas en taller
+      document.getElementById('contador-taller').innerText = `${activos.length} Órdenes Activas`;
 
-      document.getElementById('contador-taller').innerText = `${pedidosTaller.length} Órdenes Activas`;
+      let listaFiltrada = activos;
+      if (terminoBusquedaTaller) {
+        listaFiltrada = activos.filter(p => coincideConBusquedaTaller(p, terminoBusquedaTaller));
+      }
+
+      const pedidosTaller = ordenarPorPrioridad(listaFiltrada);
 
       if (pedidosTaller.length === 0) {
-        grid.innerHTML = '<div class="col-span-full py-12 text-center text-slate-500 font-medium"><i class="fa-solid fa-check-circle text-4xl mb-2 text-slate-600"></i><br>No hay órdenes activas en máquina</div>';
+        const msgVacio = terminoBusquedaTaller
+          ? `No hay órdenes en taller para "<strong>${terminoBusquedaTaller}</strong>"`
+          : 'No hay órdenes activas en máquina';
+        grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-500 font-medium"><i class="fa-solid fa-check-circle text-4xl mb-2 text-slate-600"></i><br>${msgVacio}</div>`;
         return;
       }
 
