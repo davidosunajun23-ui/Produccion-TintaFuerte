@@ -15,8 +15,7 @@
       100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); transform: scale(1); }
     }
     .ficha-resaltada {
-      animation: destelloFicha 1.6s ease-out 2;
-      border-color: #38bdf8 !important;
+      animation: destelloFicha 1s ease-out 2;
     }
 
     @media print {
@@ -768,6 +767,7 @@
     let terminoBusquedaTaller = '';
     let variantesGestionEnCurso = [];
     let enfocarInputDisenoId = null;
+    let timerResaltado = null;
 
     // ESTADO DEL CALENDARIO MENSUAL
     let lineaCalendarioActual = 'dtf'; // 'dtf' | 'bordado'
@@ -954,7 +954,6 @@
       const p = pedidos.find(item => item.id === pedidoId);
       if (!p) return;
 
-      // Limpiar cualquier búsqueda previa en Taller para garantizar que la tarjeta esté visible
       if (terminoBusquedaTaller) {
         limpiarBuscadorTaller();
       }
@@ -962,14 +961,19 @@
       cambiarVista('taller');
 
       setTimeout(() => {
+        document.querySelectorAll('.ficha-resaltada').forEach(el => el.classList.remove('ficha-resaltada'));
+        if (timerResaltado) clearTimeout(timerResaltado);
+
         const tarjeta = document.getElementById(`card-taller-${pedidoId}`);
         if (tarjeta) {
           tarjeta.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          tarjeta.classList.remove('ficha-resaltada');
           void tarjeta.offsetWidth;
           tarjeta.classList.add('ficha-resaltada');
+
+          timerResaltado = setTimeout(() => {
+            tarjeta.classList.remove('ficha-resaltada');
+          }, 2000);
         } else {
-          // Si la orden está en Mostrador pero aún no en "Listo para Máquina", abrir su edición
           abrirModalEditar(pedidoId);
         }
       }, 80);
@@ -1042,8 +1046,6 @@
       ];
       document.getElementById('cal-titulo-mes').innerText = `${mesesNombres[calMesActual]} ${calAnioActual}`;
 
-      // Filtrar pedidos correspondientes a la línea seleccionada (DTF/DTG o Bordados)
-      // Se incluyen pedidos activos y terminados del mes (excluye ya entregados y cerrados)
       const pedidosLinea = pedidos.filter(p => {
         if (p.estatus === 'Entregado y Cerrado') return false;
         const clasif = clasificarLineaPedido(p);
@@ -1053,7 +1055,6 @@
       const hoy = new Date();
       const hoyStr = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
 
-      // Agrupar pedidos por fecha YYYY-MM-DD
       const mapaPorFecha = {};
       const sinFechaLista = [];
       const sinDisenoLista = [];
@@ -1082,12 +1083,10 @@
 
       document.getElementById('cal-badge-total-mes').innerText = `${totalPrendasMes} prendas este mes`;
 
-      // Construir cuadrícula mensual (Lunes a Domingo)
       const primerDiaMes = new Date(calAnioActual, calMesActual, 1);
       const ultimoDiaMes = new Date(calAnioActual, calMesActual + 1, 0);
       const totalDiasMes = ultimoDiaMes.getDate();
 
-      // Ajuste para que Lunes sea 0 y Domingo sea 6
       let diaSemanaInicio = primerDiaMes.getDay() - 1;
       if (diaSemanaInicio < 0) diaSemanaInicio = 6;
 
@@ -1157,7 +1156,6 @@
         gridDias.appendChild(celda);
       }
 
-      // Renderizar Panel Lateral 1: Por Programar (Sin fecha)
       const contSinFecha = document.getElementById('cal-lista-sin-fecha');
       document.getElementById('cal-count-sin-fecha').innerText = sinFechaLista.length;
       if (sinFechaLista.length === 0) {
@@ -1171,7 +1169,6 @@
         `).join('');
       }
 
-      // Renderizar Panel Lateral 2: Checar Diseños
       const contSinDiseno = document.getElementById('cal-lista-sin-diseno');
       document.getElementById('cal-count-sin-diseno').innerText = sinDisenoLista.length;
       if (sinDisenoLista.length === 0) {
