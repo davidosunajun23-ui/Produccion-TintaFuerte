@@ -1108,7 +1108,7 @@
         });
 
         const celda = document.createElement('div');
-        celda.className = `min-h-[115px] p-1.5 flex flex-col justify-between transition ${
+        celda.className = `min-h-[115px] p-1.5 flex flex-col justify-between transition overflow-hidden ${
           esHoy
             ? 'bg-blue-950/40 ring-2 ring-inset ring-blue-500'
             : (esMesActual ? 'bg-slate-800/40 hover:bg-slate-800/70' : 'bg-slate-950/60 opacity-50')
@@ -1128,19 +1128,22 @@
           }
 
           const badgeMixto = item.esMixto
-            ? `<span class="text-[9px] bg-purple-500/30 text-purple-200 px-1 rounded font-bold ml-1">Mixto</span>`
+            ? `<span class="text-[9px] bg-purple-500/30 text-purple-200 px-1 rounded font-bold shrink-0">Mixto</span>`
             : '';
 
           return `
-            <button type="button" onclick="window.irAFichaTaller('${item.id}')" class="w-full text-left px-1.5 py-1 rounded border text-[11px] font-semibold leading-tight truncate flex items-center justify-between gap-1 transition shadow-sm ${estiloPastilla}" title="${item.cliente} — ${item.cantResumida} prendas (${item.tecnica}) · Clic para ver ficha en Taller">
-              <span class="truncate">${item.cliente} · <strong>${item.cantResumida}</strong></span>
-              ${badgeMixto}
+            <button type="button" onclick="window.irAFichaTaller('${item.id}')" class="w-full text-left px-1.5 py-1 rounded border text-[11px] font-semibold leading-tight flex items-center justify-between gap-1.5 transition shadow-sm ${estiloPastilla}" title="${item.cliente} — ${item.cantResumida} prendas (${item.tecnica}) · Clic para ver ficha en Taller">
+              <span class="truncate min-w-0">${item.cliente}</span>
+              <span class="shrink-0 flex items-center gap-1">
+                <strong class="bg-slate-950/50 px-1.5 py-0.2 rounded text-white font-black">${item.cantResumida}</strong>
+                ${badgeMixto}
+              </span>
             </button>
           `;
         }).join('');
 
         celda.innerHTML = `
-          <div>
+          <div class="min-w-0">
             <div class="flex items-center justify-between mb-1 px-0.5">
               <span class="text-xs font-bold ${esHoy ? 'bg-blue-600 text-white px-1.5 py-0.2 rounded-md' : (esMesActual ? 'text-slate-300' : 'text-slate-600')}">
                 ${fechaCelda.getDate()} ${esHoy ? '· Hoy' : ''}
@@ -1162,9 +1165,12 @@
         contSinFecha.innerHTML = '<p class="text-slate-500 text-center py-3">Sin pendientes por programar</p>';
       } else {
         contSinFecha.innerHTML = sinFechaLista.map(item => `
-          <button type="button" onclick="window.irAFichaTaller('${item.id}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-700/70 border border-slate-700/80 hover:border-amber-500/50 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 transition">
-            <span class="font-semibold text-slate-200 truncate">${item.cliente} · <strong class="text-amber-300">${item.cantResumida}</strong></span>
-            ${item.esMixto ? '<span class="text-[9px] bg-purple-500/25 text-purple-300 border border-purple-500/40 px-1.5 py-0.2 rounded font-bold shrink-0">Mixto</span>' : '<i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-500"></i>'}
+          <button type="button" onclick="window.irAFichaTaller('${item.id}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-700/70 border border-slate-700/80 hover:border-amber-500/50 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 transition" title="${item.cliente} · ${item.cantResumida} prendas">
+            <span class="font-semibold text-slate-200 truncate min-w-0">${item.cliente}</span>
+            <span class="shrink-0 flex items-center gap-1.5">
+              <strong class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.2 rounded font-black">${item.cantResumida}</strong>
+              ${item.esMixto ? '<span class="text-[9px] bg-purple-500/25 text-purple-300 border border-purple-500/40 px-1.5 py-0.2 rounded font-bold">Mixto</span>' : '<i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-500"></i>'}
+            </span>
           </button>
         `).join('');
       }
@@ -1175,9 +1181,12 @@
         contSinDiseno.innerHTML = '<p class="text-slate-500 text-center py-3">Todos los diseños validados</p>';
       } else {
         contSinDiseno.innerHTML = sinDisenoLista.map(item => `
-          <button type="button" onclick="window.irAFichaTaller('${item.id}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-700/70 border border-slate-700/80 hover:border-rose-500/50 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 transition">
-            <span class="font-semibold text-slate-200 truncate">${item.cliente} · <span class="text-rose-300 font-bold">${item.cantResumida}</span></span>
-            <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-500 shrink-0"></i>
+          <button type="button" onclick="window.irAFichaTaller('${item.id}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-700/70 border border-slate-700/80 hover:border-rose-500/50 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 transition" title="${item.cliente} · ${item.cantResumida} prendas">
+            <span class="font-semibold text-slate-200 truncate min-w-0">${item.cliente}</span>
+            <span class="shrink-0 flex items-center gap-1.5">
+              <strong class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-1.5 py-0.2 rounded font-black">${item.cantResumida}</strong>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-500"></i>
+            </span>
           </button>
         `).join('');
       }
