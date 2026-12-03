@@ -501,7 +501,9 @@
     </div>
   </div>
 
+  <!-- ========================================== -->
   <!-- MODAL: CATÁLOGO DE PRENDAS Y COLORES -->
+  <!-- ========================================== -->
   <div id="modal-catalogo" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center hidden p-4">
     <div class="bg-slate-800 border border-slate-700 w-full max-w-xl rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center pb-3 border-b border-slate-700 mb-4">
@@ -532,8 +534,19 @@
         </div>
       </form>
 
-      <div class="space-y-2">
-        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Modelos Registrados en la Nube:</h4>
+      <div class="space-y-2.5">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Modelos Registrados en la Nube:</h4>
+          <span id="cat-contador-modelos" class="text-[11px] text-slate-400 font-semibold">0 modelos</span>
+        </div>
+
+        <!-- BUSCADOR RÁPIDO DEL CATÁLOGO -->
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+          <input type="text" id="input-buscador-catalogo" oninput="filtrarCatalogoEnTiempoReal()" placeholder="Buscar modelo o color en el catálogo..." class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-500 transition shadow-inner">
+          <button type="button" id="btn-limpiar-busqueda-catalogo" onclick="limpiarBuscadorCatalogo()" class="hidden absolute right-2.5 top-1.5 text-slate-400 hover:text-white text-sm font-bold">&times;</button>
+        </div>
+
         <div id="lista-catalogo" class="space-y-2 max-h-56 overflow-y-auto">
           <p class="text-slate-500 text-xs text-center py-4">Cargando catálogo...</p>
         </div>
@@ -765,6 +778,7 @@
     let filtroSoloPorSurtir = false;
     let terminoBusqueda = '';
     let terminoBusquedaTaller = '';
+    let terminoBusquedaCatalogo = '';
     let variantesGestionEnCurso = [];
     let enfocarInputDisenoId = null;
     let timerResaltado = null;
@@ -1327,9 +1341,12 @@
       renderizarMostrador();
     };
 
-    // CATÁLOGO DE PRENDAS
+    // ====================================================
+    // CATÁLOGO DE PRENDAS Y BUSCADOR EN TIEMPO REAL
+    // ====================================================
     window.abrirModalCatalogo = function() {
       limpiarFormCatalogo();
+      limpiarBuscadorCatalogo();
       document.getElementById('modal-catalogo').classList.remove('hidden');
     };
 
@@ -1344,6 +1361,28 @@
       document.getElementById('btn-cat-cancelar').classList.add('hidden');
       document.getElementById('btn-cat-guardar').innerHTML = '<i class="fa-solid fa-plus"></i> Guardar en Catálogo';
     }
+
+    window.filtrarCatalogoEnTiempoReal = function() {
+      const input = document.getElementById('input-buscador-catalogo');
+      const btnLimpiar = document.getElementById('btn-limpiar-busqueda-catalogo');
+      terminoBusquedaCatalogo = normalizarTexto(input ? input.value : '');
+
+      if (btnLimpiar) {
+        if (terminoBusquedaCatalogo.length > 0) btnLimpiar.classList.remove('hidden');
+        else btnLimpiar.classList.add('hidden');
+      }
+
+      renderizarListaCatalogo();
+    };
+
+    window.limpiarBuscadorCatalogo = function() {
+      const input = document.getElementById('input-buscador-catalogo');
+      if (input) input.value = '';
+      terminoBusquedaCatalogo = '';
+      const btnLimpiar = document.getElementById('btn-limpiar-busqueda-catalogo');
+      if (btnLimpiar) btnLimpiar.classList.add('hidden');
+      renderizarListaCatalogo();
+    };
 
     window.guardarItemCatalogo = async function(e) {
       e.preventDefault();
@@ -1368,14 +1407,36 @@
 
     function renderizarListaCatalogo() {
       const cont = document.getElementById('lista-catalogo');
+      const contadorEl = document.getElementById('cat-contador-modelos');
       cont.innerHTML = '';
 
       if (catalogo.length === 0) {
+        if (contadorEl) contadorEl.innerText = '0 modelos';
         cont.innerHTML = '<p class="text-slate-500 text-xs text-center py-3">No hay prendas registradas todavía.</p>';
         return;
       }
 
-      catalogo.sort((a, b) => a.modelo.localeCompare(b.modelo)).forEach(item => {
+      let filtrados = [...catalogo];
+      if (terminoBusquedaCatalogo) {
+        const palabras = terminoBusquedaCatalogo.split(/\s+/).filter(p => p.length > 0);
+        filtrados = filtrados.filter(item => {
+          const textoItem = normalizarTexto(`${item.modelo} ${(item.colores || []).join(' ')}`);
+          return palabras.every(p => textoItem.includes(p));
+        });
+      }
+
+      if (contadorEl) {
+        contadorEl.innerText = terminoBusquedaCatalogo
+          ? `${filtrados.length} de ${catalogo.length} modelos`
+          : `${catalogo.length} modelos`;
+      }
+
+      if (filtrados.length === 0) {
+        cont.innerHTML = `<p class="text-slate-400 text-xs text-center py-4">No se encontraron prendas que coincidan con "<strong>${terminoBusquedaCatalogo}</strong>".</p>`;
+        return;
+      }
+
+      filtrados.sort((a, b) => a.modelo.localeCompare(b.modelo)).forEach(item => {
         const div = document.createElement('div');
         div.className = 'flex justify-between items-center bg-slate-900/90 p-2.5 rounded-lg border border-slate-700/60';
         div.innerHTML = `
@@ -1400,6 +1461,7 @@
       document.getElementById('cat-colores').value = item.colores.join(', ');
       document.getElementById('btn-cat-cancelar').classList.remove('hidden');
       document.getElementById('btn-cat-guardar').innerHTML = '<i class="fa-solid fa-check"></i> Actualizar Modelo';
+      document.getElementById('cat-modelo').focus();
     };
 
     window.eliminarItemCatalogo = async function(id) {
