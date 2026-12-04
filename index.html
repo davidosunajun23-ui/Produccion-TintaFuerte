@@ -18,6 +18,11 @@
       animation: destelloFicha 1s ease-out 2;
     }
 
+    .cal-drop-over {
+      background-color: rgba(37, 99, 235, 0.28) !important;
+      box-shadow: inset 0 0 0 2px #38bdf8 !important;
+    }
+
     @media print {
       @page { size: letter portrait; margin: 10mm; }
       html, body { background: #fff !important; color: #000 !important; margin: 0 !important; padding: 0 !important; }
@@ -177,18 +182,23 @@
     </section>
 
     <!-- ========================================== -->
-    <!-- VISTA CALENDARIO DE PRODUCCIÓN -->
+    <!-- VISTA CALENDARIO DE PRODUCCIÓN (DRAG & DROP) -->
     <!-- ========================================== -->
     <section id="vista-calendario" class="hidden">
       <div class="flex flex-wrap justify-between items-center gap-4 mb-5">
         <!-- SUBPESTAÑAS DE LÍNEA DE PRODUCCIÓN -->
-        <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700 text-xs font-bold shadow">
-          <button id="btn-linea-dtf" onclick="cambiarLineaCalendario('dtf')" class="px-4 py-2 rounded-lg transition flex items-center gap-2 bg-emerald-600/25 text-emerald-300 border border-emerald-500/50 shadow">
-            <i class="fa-solid fa-print"></i> LÍNEA DTF Y DTG
-          </button>
-          <button id="btn-linea-bordado" onclick="cambiarLineaCalendario('bordado')" class="px-4 py-2 rounded-lg transition flex items-center gap-2 text-slate-400 hover:text-white border border-transparent">
-            <i class="fa-solid fa-spool text-amber-400"></i> LÍNEA BORDADOS
-          </button>
+        <div class="flex items-center flex-wrap gap-3">
+          <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700 text-xs font-bold shadow">
+            <button id="btn-linea-dtf" onclick="cambiarLineaCalendario('dtf')" class="px-4 py-2 rounded-lg transition flex items-center gap-2 bg-emerald-600/25 text-emerald-300 border border-emerald-500/50 shadow">
+              <i class="fa-solid fa-print"></i> LÍNEA DTF Y DTG
+            </button>
+            <button id="btn-linea-bordado" onclick="cambiarLineaCalendario('bordado')" class="px-4 py-2 rounded-lg transition flex items-center gap-2 text-slate-400 hover:text-white border border-transparent">
+              <i class="fa-solid fa-spool text-amber-400"></i> LÍNEA BORDADOS
+            </button>
+          </div>
+          <span class="text-[11px] text-slate-400 hidden xl:inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-up-down-left-right text-sky-400"></i> Arrastra cualquier pedido para reprogramar su fecha
+          </span>
         </div>
 
         <!-- NAVEGADOR DE MES Y CONTADOR MENSUAL -->
@@ -197,7 +207,7 @@
             <button onclick="cambiarMesCalendario(-1)" class="p-1.5 text-slate-400 hover:text-white transition" title="Mes anterior">
               <i class="fa-solid fa-chevron-left"></i>
             </button>
-            <span id="cal-titulo-mes" class="px-4 font-black text-base text-white capitalize min-w-[165px] text-center">Noviembre 2026</span>
+            <span id="cal-titulo-mes" class="px-4 font-black text-base text-white capitalize min-w-[165px] text-center">Diciembre 2026</span>
             <button onclick="cambiarMesCalendario(1)" class="p-1.5 text-slate-400 hover:text-white transition" title="Mes siguiente">
               <i class="fa-solid fa-chevron-right"></i>
             </button>
@@ -230,7 +240,13 @@
 
         <!-- PANEL LATERAL DERECHO -->
         <div class="lg:col-span-3 space-y-4">
-          <div class="bg-slate-800 rounded-2xl border border-slate-700 p-4 shadow-xl">
+          <!-- ZONA DROP TAMBIÉN PARA QUITAR FECHA -->
+          <div id="dropzone-sin-fecha"
+            ondragover="window.permitirDropCalendario(event)"
+            ondragenter="window.entrarDropCalendario(event)"
+            ondragleave="window.salirDropCalendario(event)"
+            ondrop="window.soltarEnSinFecha(event)"
+            class="bg-slate-800 rounded-2xl border border-slate-700 p-4 shadow-xl transition">
             <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-700">
               <h3 class="text-xs font-black text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
                 <i class="fa-regular fa-clipboard"></i> Por Programar (Sin fecha)
@@ -501,9 +517,7 @@
     </div>
   </div>
 
-  <!-- ========================================== -->
   <!-- MODAL: CATÁLOGO DE PRENDAS Y COLORES -->
-  <!-- ========================================== -->
   <div id="modal-catalogo" class="fixed inset-0 modal-backdrop z-50 flex items-center justify-center hidden p-4">
     <div class="bg-slate-800 border border-slate-700 w-full max-w-xl rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center pb-3 border-b border-slate-700 mb-4">
@@ -540,7 +554,6 @@
           <span id="cat-contador-modelos" class="text-[11px] text-slate-400 font-semibold">0 modelos</span>
         </div>
 
-        <!-- BUSCADOR RÁPIDO DEL CATÁLOGO -->
         <div class="relative">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
           <input type="text" id="input-buscador-catalogo" oninput="filtrarCatalogoEnTiempoReal()" placeholder="Buscar modelo o color en el catálogo..." class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-8 pr-8 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-500 transition shadow-inner">
@@ -782,6 +795,7 @@
     let variantesGestionEnCurso = [];
     let enfocarInputDisenoId = null;
     let timerResaltado = null;
+    let pedidoArrastrandoId = null;
 
     // ESTADO DEL CALENDARIO MENSUAL
     let lineaCalendarioActual = 'dtf'; // 'dtf' | 'bordado'
@@ -994,6 +1008,78 @@
     };
 
     // ====================================================
+    // DRAG & DROP EN CALENDARIO (REPROGRAMACIÓN RÁPIDA)
+    // ====================================================
+    window.iniciarArrastrePedido = function(event, pedidoId) {
+      pedidoArrastrandoId = pedidoId;
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', pedidoId);
+      if (event.currentTarget) {
+        event.currentTarget.classList.add('opacity-50');
+      }
+    };
+
+    window.terminarArrastrePedido = function(event) {
+      if (event.currentTarget) {
+        event.currentTarget.classList.remove('opacity-50');
+      }
+      document.querySelectorAll('.cal-drop-over').forEach(el => el.classList.remove('cal-drop-over'));
+    };
+
+    window.permitirDropCalendario = function(event) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+    };
+
+    window.entrarDropCalendario = function(event) {
+      event.preventDefault();
+      event.currentTarget.classList.add('cal-drop-over');
+    };
+
+    window.salirDropCalendario = function(event) {
+      if (!event.currentTarget.contains(event.relatedTarget)) {
+        event.currentTarget.classList.remove('cal-drop-over');
+      }
+    };
+
+    window.soltarEnDiaCalendario = async function(event, nuevaFechaStr) {
+      event.preventDefault();
+      event.currentTarget.classList.remove('cal-drop-over');
+
+      const id = event.dataTransfer.getData('text/plain') || pedidoArrastrandoId;
+      pedidoArrastrandoId = null;
+      if (!id) return;
+
+      const p = pedidos.find(item => item.id === id);
+      if (!p || p.fechaEntrega === nuevaFechaStr) return;
+
+      try {
+        await updateDoc(doc(db, "pedidos", id), { fechaEntrega: nuevaFechaStr });
+      } catch (err) {
+        console.error("Error al reprogramar fecha en calendario:", err);
+        alert("No se pudo actualizar la fecha en la nube.");
+      }
+    };
+
+    window.soltarEnSinFecha = async function(event) {
+      event.preventDefault();
+      event.currentTarget.classList.remove('cal-drop-over');
+
+      const id = event.dataTransfer.getData('text/plain') || pedidoArrastrandoId;
+      pedidoArrastrandoId = null;
+      if (!id) return;
+
+      const p = pedidos.find(item => item.id === id);
+      if (!p || !p.fechaEntrega) return;
+
+      try {
+        await updateDoc(doc(db, "pedidos", id), { fechaEntrega: '' });
+      } catch (err) {
+        console.error("Error al quitar fecha en calendario:", err);
+      }
+    };
+
+    // ====================================================
     // LÓGICA DEL CALENDARIO MENSUAL DE PRODUCCIÓN
     // ====================================================
     function clasificarLineaPedido(pedido) {
@@ -1122,6 +1208,11 @@
         });
 
         const celda = document.createElement('div');
+        celda.setAttribute('ondragover', 'window.permitirDropCalendario(event)');
+        celda.setAttribute('ondragenter', 'window.entrarDropCalendario(event)');
+        celda.setAttribute('ondragleave', 'window.salirDropCalendario(event)');
+        celda.setAttribute('ondrop', `window.soltarEnDiaCalendario(event, '${fechaStr}')`);
+
         celda.className = `min-h-[115px] p-1.5 flex flex-col justify-between transition overflow-hidden ${
           esHoy
             ? 'bg-blue-950/40 ring-2 ring-inset ring-blue-500'
@@ -1146,7 +1237,13 @@
             : '';
 
           return `
-            <button type="button" onclick="window.irAFichaTaller('${item.id}')" class="w-full text-left px-1.5 py-1 rounded border text-[11px] font-semibold leading-tight flex items-center justify-between gap-1.5 transition shadow-sm ${estiloPastilla}" title="${item.cliente} — ${item.cantResumida} prendas (${item.tecnica}) · Clic para ver ficha en Taller">
+            <button type="button"
+              draggable="true"
+              ondragstart="window.iniciarArrastrePedido(event, '${item.id}')"
+              ondragend="window.terminarArrastrePedido(event)"
+              onclick="window.irAFichaTaller('${item.id}')"
+              class="w-full text-left px-1.5 py-1 rounded border text-[11px] font-semibold leading-tight flex items-center justify-between gap-1.5 transition shadow-sm cursor-grab active:cursor-grabbing ${estiloPastilla}"
+              title="${item.cliente} — ${item.cantResumida} prendas (${item.tecnica}) · Arrastra para mover de día o clic para ver ficha">
               <span class="truncate min-w-0">${item.cliente}</span>
               <span class="shrink-0 flex items-center gap-1">
                 <strong class="bg-slate-950/50 px-1.5 py-0.2 rounded text-white font-black">${item.cantResumida}</strong>
@@ -1173,29 +1270,46 @@
         gridDias.appendChild(celda);
       }
 
+      // Panel Lateral 1: Por Programar (Sin fecha) - Arrastrable hacia el calendario
       const contSinFecha = document.getElementById('cal-lista-sin-fecha');
       document.getElementById('cal-count-sin-fecha').innerText = sinFechaLista.length;
       if (sinFechaLista.length === 0) {
         contSinFecha.innerHTML = '<p class="text-slate-500 text-center py-3">Sin pendientes por programar</p>';
       } else {
         contSinFecha.innerHTML = sinFechaLista.map(item => `
-          <button type="button" onclick="window.irAFichaTaller('${item.id}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-700/70 border border-slate-700/80 hover:border-amber-500/50 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 transition" title="${item.cliente} · ${item.cantResumida} prendas">
-            <span class="font-semibold text-slate-200 truncate min-w-0">${item.cliente}</span>
+          <button type="button"
+            draggable="true"
+            ondragstart="window.iniciarArrastrePedido(event, '${item.id}')"
+            ondragend="window.terminarArrastrePedido(event)"
+            onclick="window.irAFichaTaller('${item.id}')"
+            class="w-full text-left bg-slate-900/90 hover:bg-slate-700/70 border border-slate-700/80 hover:border-amber-500/50 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 transition cursor-grab active:cursor-grabbing"
+            title="${item.cliente} · ${item.cantResumida} prendas · Arrastra hacia un día del calendario para programar">
+            <span class="font-semibold text-slate-200 truncate min-w-0 flex items-center gap-1.5">
+              <i class="fa-solid fa-grip-vertical text-slate-600 text-[10px] shrink-0"></i>
+              <span class="truncate">${item.cliente}</span>
+            </span>
             <span class="shrink-0 flex items-center gap-1.5">
               <strong class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 py-0.2 rounded font-black">${item.cantResumida}</strong>
-              ${item.esMixto ? '<span class="text-[9px] bg-purple-500/25 text-purple-300 border border-purple-500/40 px-1.5 py-0.2 rounded font-bold">Mixto</span>' : '<i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-slate-500"></i>'}
+              ${item.esMixto ? '<span class="text-[9px] bg-purple-500/25 text-purple-300 border border-purple-500/40 px-1.5 py-0.2 rounded font-bold">Mixto</span>' : ''}
             </span>
           </button>
         `).join('');
       }
 
+      // Panel Lateral 2: Checar Diseños
       const contSinDiseno = document.getElementById('cal-lista-sin-diseno');
       document.getElementById('cal-count-sin-diseno').innerText = sinDisenoLista.length;
       if (sinDisenoLista.length === 0) {
         contSinDiseno.innerHTML = '<p class="text-slate-500 text-center py-3">Todos los diseños validados</p>';
       } else {
         contSinDiseno.innerHTML = sinDisenoLista.map(item => `
-          <button type="button" onclick="window.irAFichaTaller('${item.id}')" class="w-full text-left bg-slate-900/90 hover:bg-slate-700/70 border border-slate-700/80 hover:border-rose-500/50 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 transition" title="${item.cliente} · ${item.cantResumida} prendas">
+          <button type="button"
+            draggable="true"
+            ondragstart="window.iniciarArrastrePedido(event, '${item.id}')"
+            ondragend="window.terminarArrastrePedido(event)"
+            onclick="window.irAFichaTaller('${item.id}')"
+            class="w-full text-left bg-slate-900/90 hover:bg-slate-700/70 border border-slate-700/80 hover:border-rose-500/50 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 transition cursor-grab active:cursor-grabbing"
+            title="${item.cliente} · ${item.cantResumida} prendas · Clic para ver ficha en Taller">
             <span class="font-semibold text-slate-200 truncate min-w-0">${item.cliente}</span>
             <span class="shrink-0 flex items-center gap-1.5">
               <strong class="bg-rose-500/20 text-rose-300 border border-rose-500/40 px-1.5 py-0.2 rounded font-black">${item.cantResumida}</strong>
