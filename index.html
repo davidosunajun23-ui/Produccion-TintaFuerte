@@ -146,6 +146,11 @@
               <span>Entregados</span>
               <span id="badge-contador-entregados" class="bg-slate-700 text-slate-300 text-[10px] px-1.5 py-0.2 rounded-full">0</span>
             </button>
+            <button id="btn-subtab-papelera" onclick="cambiarSubtabMostrador('papelera')" class="px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 text-slate-400 hover:text-rose-300" title="Pedidos cancelados / archivados">
+              <i class="fa-solid fa-trash-can text-[11px]"></i>
+              <span>Papelera</span>
+              <span id="badge-contador-papelera" class="bg-slate-700 text-slate-300 text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+            </button>
           </div>
         </div>
       </div>
@@ -162,7 +167,7 @@
           <table class="w-full text-left text-sm text-slate-300">
             <thead class="bg-slate-900/90 text-xs uppercase text-slate-400 border-b border-slate-700">
               <tr>
-                <th class="py-3 px-3 w-16">Folio</th>
+                <th class="py-3 px-3 w-20">Folio</th>
                 <th class="py-3 px-3 min-w-[140px]">Cliente</th>
                 <th class="py-3 px-3 min-w-[130px]">Prioridad / Fecha</th>
                 <th class="py-3 px-3 min-w-[320px]">Prendas & Tallas</th>
@@ -240,7 +245,6 @@
 
         <!-- PANEL LATERAL DERECHO -->
         <div class="lg:col-span-3 space-y-4">
-          <!-- ZONA DROP TAMBIÉN PARA QUITAR FECHA -->
           <div id="dropzone-sin-fecha"
             ondragover="window.permitirDropCalendario(event)"
             ondragenter="window.entrarDropCalendario(event)"
@@ -763,7 +767,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, onSnapshot, doc, setDoc, addDoc, updateDoc, deleteDoc, orderBy, query
+      getFirestore, collection, onSnapshot, doc, getDoc, setDoc, addDoc, updateDoc, query
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -805,13 +809,14 @@
 
     const TALLAS_DISPONIBLES = ['2XCH', 'XCH', 'CH', 'M', 'G', 'XG', '2XG', '3XG', 'Unitalla'];
 
-    // OYENTE: PEDIDOS
-    const qPedidos = query(pedidosRef, orderBy("creadoEn", "desc"));
-    onSnapshot(qPedidos, (snapshot) => {
+    // CANDADO 3: OYENTE COMPLETO SIN EXCLUSIÓN POR ORDERBY EN FIRESTORE
+    onSnapshot(pedidosRef, (snapshot) => {
       pedidos = [];
       snapshot.forEach((docSnap) => {
         pedidos.push({ id: docSnap.id, ...docSnap.data() });
       });
+      pedidos.sort((a, b) => (b.creadoEn || 0) - (a.creadoEn || 0));
+
       renderizarVistas();
       actualizarContadoresStock();
 
@@ -940,6 +945,19 @@
 
     function normalizarTexto(txt) {
       return (txt || '').toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+    }
+
+    // CANDADO 1: GENERADOR DE FOLIOS ÚNICOS VERIFICADO EN NUBE
+    async function generarFolioUnico() {
+      for (let intento = 0; intento < 25; intento++) {
+        const num = Math.floor(1000 + Math.random() * 9000);
+        const candidato = `TF-${num}`;
+        if (pedidos.some(p => p.id === candidato)) continue;
+        const docRef = doc(db, "pedidos", candidato);
+        const snap = await getDoc(docRef);
+        if (!snap.exists()) return candidato;
+      }
+      return `TF-${Date.now().toString().slice(-6)}`;
     }
 
     // ====================================================
@@ -1147,7 +1165,7 @@
       document.getElementById('cal-titulo-mes').innerText = `${mesesNombres[calMesActual]} ${calAnioActual}`;
 
       const pedidosLinea = pedidos.filter(p => {
-        if (p.estatus === 'Entregado y Cerrado') return false;
+        if (p.estatus === 'Entregado y Cerrado' || p.estatus === 'Cancelado / Papelera') return false;
         const clasif = clasificarLineaPedido(p);
         return lineaCalendarioActual === 'dtf' ? clasif.esDtf : clasif.esBordado;
       });
@@ -1270,7 +1288,7 @@
         gridDias.appendChild(celda);
       }
 
-      // Panel Lateral 1: Por Programar (Sin fecha) - Arrastrable hacia el calendario
+      // Panel Lateral 1: Por Programar (Sin fecha)
       const contSinFecha = document.getElementById('cal-lista-sin-fecha');
       document.getElementById('cal-count-sin-fecha').innerText = sinFechaLista.length;
       if (sinFechaLista.length === 0) {
@@ -1364,7 +1382,7 @@
     }
 
     function actualizarContadoresStock() {
-      const activos = pedidos.filter(p => p.estatus !== 'Entregado y Cerrado');
+      const activos = pedidos.filter(p => p.estatus !== 'Entregado y Cerrado' && p.estatus !== 'Cancelado / Papelera');
       let totalPiezasFaltantes = 0;
       let totalPedidosPorSurtir = 0;
 
@@ -1439,13 +1457,20 @@
       subtabMostradorActual = subtab;
       const btnActivos = document.getElementById('btn-subtab-activos');
       const btnEntregados = document.getElementById('btn-subtab-entregados');
+      const btnPapelera = document.getElementById('btn-subtab-papelera');
+
+      btnActivos.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-2 text-slate-400 hover:text-white';
+      btnEntregados.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-2 text-slate-400 hover:text-white';
+      btnPapelera.className = 'px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 text-slate-400 hover:text-rose-300';
 
       if (subtab === 'activos') {
         btnActivos.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-2 bg-blue-600 text-white shadow';
-        btnEntregados.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-2 text-slate-400 hover:text-white';
       } else {
-        btnEntregados.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-2 bg-slate-700 text-white shadow';
-        btnActivos.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-2 text-slate-400 hover:text-white';
+        if (subtab === 'entregados') {
+          btnEntregados.className = 'px-3.5 py-1.5 rounded-lg transition flex items-center gap-2 bg-slate-700 text-white shadow';
+        } else {
+          btnPapelera.className = 'px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 bg-rose-900/70 text-rose-200 border border-rose-500/40 shadow';
+        }
         if (filtroSoloPorSurtir) {
           filtroSoloPorSurtir = false;
           document.getElementById('btn-filtro-pedidos-surtir').className = 'bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/50 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 shadow transition';
@@ -1877,7 +1902,7 @@
 
     function generarInformeStockGeneral() {
       const contenedor = document.getElementById('contenido-stock-compras');
-      const activos = pedidos.filter(p => p.estatus !== 'Entregado y Cerrado');
+      const activos = pedidos.filter(p => p.estatus !== 'Entregado y Cerrado' && p.estatus !== 'Cancelado / Papelera');
       const mapaConsolidado = {};
       const pedidosViejosConPendientes = [];
       let totalPrendasPorComprar = 0;
@@ -1978,7 +2003,7 @@
       const fechaCero = new Date(fechaObj.getFullYear(), fechaObj.getMonth(), fechaObj.getDate());
       const diffDias = Math.round((fechaCero - hoyCero) / (1000 * 60 * 60 * 24));
       const fechaBonita = formatearFechaBonita(fechaObj);
-      const esCerrado = estatus === 'Entregado y Cerrado';
+      const esCerrado = estatus === 'Entregado y Cerrado' || estatus === 'Cancelado / Papelera';
       const esTerminado = estatus === 'Terminado / Por Liquidar';
 
       let badgeHtml = '';
@@ -2189,25 +2214,33 @@
       document.getElementById(`img-main-${idPedido}`).src = url;
     };
 
-    // VISTA MOSTRADOR
+    // VISTA MOSTRADOR (ACTIVOS, ENTREGADOS Y PAPELERA)
     function renderizarMostrador() {
       const tbody = document.getElementById('tabla-mostrador-body');
       tbody.innerHTML = '';
 
+      const pedidosPapelera = pedidos.filter(p => p.estatus === 'Cancelado / Papelera');
       const pedidosEntregados = pedidos.filter(p => p.estatus === 'Entregado y Cerrado');
-      const pedidosActivos = pedidos.filter(p => p.estatus !== 'Entregado y Cerrado');
+      const pedidosActivos = pedidos.filter(p => p.estatus !== 'Entregado y Cerrado' && p.estatus !== 'Cancelado / Papelera');
 
       document.getElementById('badge-contador-activos').innerText = pedidosActivos.length;
       document.getElementById('badge-contador-entregados').innerText = pedidosEntregados.length;
+      document.getElementById('badge-contador-papelera').innerText = pedidosPapelera.length;
 
-      let listaMostrador = (subtabMostradorActual === 'activos') ? pedidosActivos : pedidosEntregados;
+      let listaMostrador = pedidosActivos;
+      if (subtabMostradorActual === 'entregados') listaMostrador = pedidosEntregados;
+      else if (subtabMostradorActual === 'papelera') listaMostrador = pedidosPapelera;
+
       if (filtroSoloPorSurtir) listaMostrador = listaMostrador.filter(p => pedidoTienePendientesPorSurtir(p));
       if (terminoBusqueda) listaMostrador = listaMostrador.filter(p => coincideConBusqueda(p, terminoBusqueda));
 
       const pedidosOrdenados = ordenarPorPrioridad(listaMostrador);
 
       if (pedidosOrdenados.length === 0) {
-        let mensajeVacio = (subtabMostradorActual === 'activos') ? 'No hay pedidos activos en proceso.' : 'No hay pedidos en el historial de entregados.';
+        let mensajeVacio = 'No hay pedidos activos en proceso.';
+        if (subtabMostradorActual === 'entregados') mensajeVacio = 'No hay pedidos en el historial de entregados.';
+        else if (subtabMostradorActual === 'papelera') mensajeVacio = 'La papelera está vacía. Ningún pedido ha sido cancelado.';
+
         if (filtroSoloPorSurtir) mensajeVacio = 'No hay pedidos pendientes por surtir en este momento.';
         else if (terminoBusqueda) mensajeVacio = `No se encontraron pedidos que coincidan con "<strong>${terminoBusqueda}</strong>"`;
         tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-400 font-medium">${mensajeVacio}</td></tr>`;
@@ -2220,10 +2253,11 @@
         const saldo = saldoPendiente(p);
         const liquidado = saldo <= 0.001;
         const infoFecha = calcularInfoFecha(p.fechaEntrega, p.estatus);
-        const esCerrado = p.estatus === 'Entregado y Cerrado';
+        const esCerrado = p.estatus === 'Entregado y Cerrado' || p.estatus === 'Cancelado / Papelera';
+        const enPapelera = p.estatus === 'Cancelado / Papelera';
 
         const tr = document.createElement('tr');
-        tr.className = `hover:bg-slate-700/30 transition ${esCerrado ? 'opacity-70 bg-slate-900/40' : ''}`;
+        tr.className = `hover:bg-slate-700/30 transition ${esCerrado ? 'opacity-75 bg-slate-900/40' : ''}`;
         tr.innerHTML = `
           <td class="py-3 px-3 font-mono font-bold ${esCerrado ? 'text-slate-500' : 'text-blue-400'} whitespace-nowrap align-top">${p.id}</td>
           <td class="py-3 px-3 align-top">
@@ -2236,12 +2270,18 @@
             ${tienePendiente ? `<div class="text-[11px] text-amber-400 font-medium mt-1 flex items-center gap-1 leading-tight"><i class="fa-solid fa-clock"></i> ${p.prendasPendientes}</div>` : ''}
           </td>
           <td class="py-3 px-3 whitespace-nowrap align-top">
-            <select onchange="window.actualizarEstatus('${p.id}', this.value)" class="bg-slate-900 text-xs border border-slate-700 rounded p-1.5 text-slate-200 focus:ring-0">
-              <option value="Listo para Máquina" ${p.estatus === 'Listo para Máquina' ? 'selected' : ''}>🔵 Máquina</option>
-              <option value="Comprando Prendas / Preprensa" ${p.estatus === 'Comprando Prendas / Preprensa' ? 'selected' : ''}>🟠 Esperando</option>
-              <option value="Terminado / Por Liquidar" ${p.estatus === 'Terminado / Por Liquidar' ? 'selected' : ''}>🟢 Terminado</option>
-              <option value="Entregado y Cerrado" ${p.estatus === 'Entregado y Cerrado' ? 'selected' : ''}>⚫ Entregado</option>
-            </select>
+            ${enPapelera ? `
+              <span class="bg-rose-950/70 text-rose-300 border border-rose-500/40 text-xs px-2.5 py-1 rounded font-bold inline-flex items-center gap-1">
+                <i class="fa-solid fa-ban"></i> Cancelado
+              </span>
+            ` : `
+              <select onchange="window.actualizarEstatus('${p.id}', this.value)" class="bg-slate-900 text-xs border border-slate-700 rounded p-1.5 text-slate-200 focus:ring-0">
+                <option value="Listo para Máquina" ${p.estatus === 'Listo para Máquina' ? 'selected' : ''}>🔵 Máquina</option>
+                <option value="Comprando Prendas / Preprensa" ${p.estatus === 'Comprando Prendas / Preprensa' ? 'selected' : ''}>🟠 Esperando</option>
+                <option value="Terminado / Por Liquidar" ${p.estatus === 'Terminado / Por Liquidar' ? 'selected' : ''}>🟢 Terminado</option>
+                <option value="Entregado y Cerrado" ${p.estatus === 'Entregado y Cerrado' ? 'selected' : ''}>⚫ Entregado</option>
+              </select>
+            `}
           </td>
           <td class="py-3 px-2.5 text-right font-bold text-slate-200 whitespace-nowrap align-top">$${formatDinero(p.total)}</td>
           <td class="py-3 px-2.5 text-right font-bold text-emerald-400 whitespace-nowrap align-top">$${formatDinero(pagado)}</td>
@@ -2250,11 +2290,17 @@
           </td>
           <td class="py-3 px-3 text-center whitespace-nowrap align-top">
             <div class="inline-flex items-center gap-1.5">
-              <button id="btn-copy-${p.id}" onclick="window.copiarResumenJefe('${p.id}')" class="bg-emerald-700/40 hover:bg-emerald-600/60 text-emerald-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition"><i class="fa-solid fa-copy"></i> Resumen</button>
-              <button onclick="window.abrirModalEditar('${p.id}')" class="bg-sky-600/30 hover:bg-sky-600/50 text-sky-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition"><i class="fa-solid fa-pen"></i> Editar</button>
-              <button onclick="window.abrirModalPagos('${p.id}')" class="bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition"><i class="fa-solid fa-receipt"></i> Pagos</button>
-              <button onclick="window.abrirModalGestionar('${p.id}')" class="bg-amber-600/30 hover:bg-amber-600/50 text-amber-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition"><i class="fa-solid fa-boxes-stacked"></i> Stock</button>
-              <button onclick="window.eliminarPedido('${p.id}')" class="hover:bg-rose-950/40 text-rose-400 hover:text-rose-300 p-1.5 rounded text-xs transition"><i class="fa-solid fa-trash"></i></button>
+              ${enPapelera ? `
+                <button onclick="window.restaurarPedido('${p.id}')" class="bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition">
+                  <i class="fa-solid fa-rotate-left"></i> Restaurar a Activos
+                </button>
+              ` : `
+                <button id="btn-copy-${p.id}" onclick="window.copiarResumenJefe('${p.id}')" class="bg-emerald-700/40 hover:bg-emerald-600/60 text-emerald-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition"><i class="fa-solid fa-copy"></i> Resumen</button>
+                <button onclick="window.abrirModalEditar('${p.id}')" class="bg-sky-600/30 hover:bg-sky-600/50 text-sky-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition"><i class="fa-solid fa-pen"></i> Editar</button>
+                <button onclick="window.abrirModalPagos('${p.id}')" class="bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition"><i class="fa-solid fa-receipt"></i> Pagos</button>
+                <button onclick="window.abrirModalGestionar('${p.id}')" class="bg-amber-600/30 hover:bg-amber-600/50 text-amber-300 px-2 py-1 rounded text-xs font-semibold flex items-center gap-1 transition"><i class="fa-solid fa-boxes-stacked"></i> Stock</button>
+                <button onclick="window.moverAPapelera('${p.id}')" class="hover:bg-rose-950/40 text-rose-400 hover:text-rose-300 p-1.5 rounded text-xs transition" title="Mover a Papelera"><i class="fa-solid fa-trash"></i></button>
+              `}
             </div>
           </td>
         `;
@@ -2408,7 +2454,7 @@
     window.quitarImagenNuevo = function(idx) { imagenesTemporales.splice(idx, 1); renderizarPreviewsNuevo(); };
     window.quitarImagenEdicion = function(idx) { imagenesEdicion.splice(idx, 1); renderizarPreviewsEdicion(); };
 
-    // NUEVO PEDIDO
+    // NUEVO PEDIDO (CON FOLIO ÚNICO GARANTIZADO)
     window.abrirModalNuevoPedido = function() {
       imagenesTemporales = [];
       renderizarPreviewsNuevo();
@@ -2443,38 +2489,38 @@
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> Guardando...';
 
-      const nuevoId = 'TF-' + (Math.floor(100 + Math.random() * 900));
-      const total = parseFloat(document.getElementById('input-total').value) || 0;
-      const anticipo = parseFloat(document.getElementById('input-anticipo').value) || 0;
-      const metodoAnticipo = document.getElementById('input-metodo-anticipo').value;
-      const comprobanteAnticipo = (document.getElementById('input-comprobante-anticipo').value || '').trim();
-      const linkDisenos = (document.getElementById('input-link-disenos').value || '').trim();
-      const infoPrendas = recopilarPrendas(true);
-
-      const hoy = new Date();
-      const fechaHora = hoy.toLocaleDateString() + ' ' + hoy.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const pagosIniciales = anticipo > 0 ? [{ monto: anticipo, metodo: metodoAnticipo, fecha: fechaHora, comprobanteUrl: comprobanteAnticipo }] : [];
-
-      const nuevoPedido = {
-        cliente: document.getElementById('input-cliente').value,
-        telefono: document.getElementById('input-telefono').value,
-        tecnica: document.getElementById('input-tecnica').value,
-        fechaEntrega: document.getElementById('input-fecha-entrega').value || '',
-        prendas: infoPrendas.texto,
-        prendasEstructura: infoPrendas.estructura,
-        prendasPendientes: infoPrendas.prendasPendientes,
-        ubicaciones: document.getElementById('input-ubicaciones').value,
-        linkDisenos: linkDisenos,
-        disenoListo: false,
-        disenoConfirmadoPor: '',
-        mockupUrls: [...imagenesTemporales],
-        total: total,
-        pagos: pagosIniciales,
-        estatus: 'Listo para Máquina',
-        creadoEn: Date.now()
-      };
-
       try {
+        const nuevoId = await generarFolioUnico();
+        const total = parseFloat(document.getElementById('input-total').value) || 0;
+        const anticipo = parseFloat(document.getElementById('input-anticipo').value) || 0;
+        const metodoAnticipo = document.getElementById('input-metodo-anticipo').value;
+        const comprobanteAnticipo = (document.getElementById('input-comprobante-anticipo').value || '').trim();
+        const linkDisenos = (document.getElementById('input-link-disenos').value || '').trim();
+        const infoPrendas = recopilarPrendas(true);
+
+        const hoy = new Date();
+        const fechaHora = hoy.toLocaleDateString() + ' ' + hoy.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const pagosIniciales = anticipo > 0 ? [{ monto: anticipo, metodo: metodoAnticipo, fecha: fechaHora, comprobanteUrl: comprobanteAnticipo }] : [];
+
+        const nuevoPedido = {
+          cliente: document.getElementById('input-cliente').value,
+          telefono: document.getElementById('input-telefono').value,
+          tecnica: document.getElementById('input-tecnica').value,
+          fechaEntrega: document.getElementById('input-fecha-entrega').value || '',
+          prendas: infoPrendas.texto,
+          prendasEstructura: infoPrendas.estructura,
+          prendasPendientes: infoPrendas.prendasPendientes,
+          ubicaciones: document.getElementById('input-ubicaciones').value,
+          linkDisenos: linkDisenos,
+          disenoListo: false,
+          disenoConfirmadoPor: '',
+          mockupUrls: [...imagenesTemporales],
+          total: total,
+          pagos: pagosIniciales,
+          estatus: 'Listo para Máquina',
+          creadoEn: Date.now()
+        };
+
         await setDoc(doc(db, "pedidos", nuevoId), nuevoPedido);
         cerrarModalNuevoPedido();
       } catch (err) {
@@ -2789,9 +2835,22 @@
       try { await updateDoc(doc(db, "pedidos", id), { estatus: nuevoEstatus }); } catch (err) { console.error(err); }
     };
 
-    window.eliminarPedido = async function(id) {
-      if (confirm(`¿Eliminar pedido ${id}? Esta acción lo borrará para todos en la nube.`)) {
-        try { await deleteDoc(doc(db, "pedidos", id)); } catch (err) { console.error(err); }
+    // CANDADO 2: PAPELERA RECUPERABLE EN LUGAR DE BORRADO PERMANENTE
+    window.moverAPapelera = async function(id) {
+      if (confirm(`¿Mover el pedido ${id} a la Papelera?\n\nNo se borrará de la base de datos y podrás restaurarlo desde Mostrador > Papelera si lo necesitas.`)) {
+        try {
+          await updateDoc(doc(db, "pedidos", id), { estatus: 'Cancelado / Papelera' });
+        } catch (err) {
+          console.error(err);
+        }
+      }
+    };
+
+    window.restaurarPedido = async function(id) {
+      try {
+        await updateDoc(doc(db, "pedidos", id), { estatus: 'Listo para Máquina' });
+      } catch (err) {
+        console.error(err);
       }
     };
 
