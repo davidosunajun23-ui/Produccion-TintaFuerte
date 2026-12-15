@@ -298,13 +298,39 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold text-slate-400 mb-1">Técnica *</label>
-            <div class="flex gap-1.5">
-              <select id="input-tecnica" onchange="verificarNuevaTecnica(this)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white font-semibold"></select>
-              <button type="button" onclick="pedirNuevaTecnica('input-tecnica')" class="px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-sky-400 font-bold text-sm shadow" title="Agregar nueva técnica">+</button>
+          <div class="relative">
+            <label class="block font-semibold text-slate-400 mb-1">Técnica y Color Distintivo *</label>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="flex items-center flex-1 min-w-[155px] bg-slate-900 border border-slate-700 rounded-lg pl-2.5">
+                <span id="dot-tecnica-nuevo" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+                <select id="input-tecnica" onchange="onCambioTecnicaSelect(this, 'nuevo')" class="w-full bg-transparent p-2.5 text-white font-semibold focus:outline-none"></select>
+              </div>
+              <div id="swatches-tecnica-nuevo" class="flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-2" title="Elegir color para esta técnica"></div>
+              <button type="button" onclick="abrirPanelNuevaTecnica('nuevo')" class="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-sky-400 font-bold text-sm shadow" title="Agregar nueva técnica">+</button>
+            </div>
+
+            <!-- PANEL NUEVA TÉCNICA CON SELECTOR DE COLOR -->
+            <div id="panel-nueva-tecnica-nuevo" class="hidden mt-2 bg-slate-900 border border-sky-500/50 rounded-xl p-3 shadow-2xl space-y-2.5">
+              <div class="flex justify-between items-center">
+                <span class="font-bold text-white text-xs flex items-center gap-1.5"><i class="fa-solid fa-palette text-sky-400"></i> Nueva Técnica</span>
+                <button type="button" onclick="cerrarPanelNuevaTecnica('nuevo')" class="text-slate-400 hover:text-white text-sm font-bold">&times;</button>
+              </div>
+              <input type="text" id="input-nombre-nueva-tecnica-nuevo" placeholder="Ej. Bordado 3D / Relieve" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white font-semibold focus:border-sky-500 focus:outline-none">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] text-slate-400">Color de etiqueta:</span>
+                  <div id="swatches-nueva-tecnica-nuevo" class="flex items-center gap-1.5"></div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="cerrarPanelNuevaTecnica('nuevo')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white text-[11px] font-semibold">Cancelar</button>
+                  <button type="button" onclick="confirmarGuardarNuevaTecnica('nuevo')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow flex items-center gap-1">
+                    <i class="fa-solid fa-plus"></i> Guardar
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
+
           <div>
             <label class="block font-semibold text-slate-400 mb-1">Fecha Compromiso (Opcional)</label>
             <input type="date" id="input-fecha-entrega" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white">
@@ -333,13 +359,13 @@
           </div>
 
           <div id="seccion-variantes-nuevo" class="space-y-2 pt-1 border-t border-slate-800">
-            <div class="flex justify-between items-center">
+            <div>
               <span class="text-[11px] text-slate-400 font-semibold">Prenda (Escribe para buscar) &nbsp;➔&nbsp; Color &nbsp;➔&nbsp; Talla &nbsp;➔&nbsp; Cant. &nbsp;➔&nbsp; Suministro:</span>
-              <button type="button" onclick="agregarFilaVariante('contenedor-variantes-nuevo', 'nuevo')" class="text-sky-400 hover:text-sky-300 font-bold flex items-center gap-1">
-                <i class="fa-solid fa-plus-circle"></i> Agregar Variante
-              </button>
             </div>
             <div id="contenedor-variantes-nuevo" class="space-y-2"></div>
+            <button type="button" onclick="agregarFilaVariante('contenedor-variantes-nuevo', 'nuevo')" class="w-full py-2 mt-1 rounded-xl border border-dashed border-sky-500/50 bg-sky-950/20 hover:bg-sky-900/30 text-sky-400 hover:text-sky-300 font-bold flex items-center justify-center gap-1.5 transition">
+              <i class="fa-solid fa-plus-circle"></i> Agregar Variante
+            </button>
           </div>
         </div>
 
@@ -437,13 +463,39 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div>
-            <label class="block font-semibold text-slate-400 mb-1">Técnica *</label>
-            <div class="flex gap-1.5">
-              <select id="edit-tecnica" onchange="verificarNuevaTecnica(this)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white font-semibold"></select>
-              <button type="button" onclick="pedirNuevaTecnica('edit-tecnica')" class="px-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-sky-400 font-bold text-sm shadow" title="Agregar nueva técnica">+</button>
+          <div class="relative">
+            <label class="block font-semibold text-slate-400 mb-1">Técnica y Color Distintivo *</label>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="flex items-center flex-1 min-w-[155px] bg-slate-900 border border-slate-700 rounded-lg pl-2.5">
+                <span id="dot-tecnica-edit" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+                <select id="edit-tecnica" onchange="onCambioTecnicaSelect(this, 'edit')" class="w-full bg-transparent p-2.5 text-white font-semibold focus:outline-none"></select>
+              </div>
+              <div id="swatches-tecnica-edit" class="flex items-center gap-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-2" title="Elegir color para esta técnica"></div>
+              <button type="button" onclick="abrirPanelNuevaTecnica('edit')" class="px-3 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-sky-400 font-bold text-sm shadow" title="Agregar nueva técnica">+</button>
+            </div>
+
+            <!-- PANEL NUEVA TÉCNICA CON SELECTOR DE COLOR EN EDICIÓN -->
+            <div id="panel-nueva-tecnica-edit" class="hidden mt-2 bg-slate-900 border border-sky-500/50 rounded-xl p-3 shadow-2xl space-y-2.5">
+              <div class="flex justify-between items-center">
+                <span class="font-bold text-white text-xs flex items-center gap-1.5"><i class="fa-solid fa-palette text-sky-400"></i> Nueva Técnica</span>
+                <button type="button" onclick="cerrarPanelNuevaTecnica('edit')" class="text-slate-400 hover:text-white text-sm font-bold">&times;</button>
+              </div>
+              <input type="text" id="input-nombre-nueva-tecnica-edit" placeholder="Ej. Bordado 3D / Relieve" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-white font-semibold focus:border-sky-500 focus:outline-none">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[11px] text-slate-400">Color de etiqueta:</span>
+                  <div id="swatches-nueva-tecnica-edit" class="flex items-center gap-1.5"></div>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="cerrarPanelNuevaTecnica('edit')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white text-[11px] font-semibold">Cancelar</button>
+                  <button type="button" onclick="confirmarGuardarNuevaTecnica('edit')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow flex items-center gap-1">
+                    <i class="fa-solid fa-plus"></i> Guardar
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
+
           <div>
             <label class="block font-semibold text-slate-400 mb-1">Fecha Compromiso Entrega</label>
             <input type="date" id="edit-fecha-entrega" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white">
@@ -472,13 +524,13 @@
           </div>
 
           <div id="seccion-variantes-edit" class="space-y-2 pt-1 border-t border-slate-800">
-            <div class="flex justify-between items-center">
+            <div>
               <span class="text-[11px] text-slate-400 font-semibold">Prenda (Escribe para buscar) &nbsp;➔&nbsp; Color &nbsp;➔&nbsp; Talla &nbsp;➔&nbsp; Cant. &nbsp;➔&nbsp; Suministro:</span>
-              <button type="button" onclick="agregarFilaVariante('contenedor-variantes-edit', 'edit')" class="text-sky-400 hover:text-sky-300 font-bold flex items-center gap-1">
-                <i class="fa-solid fa-plus-circle"></i> Agregar Variante
-              </button>
             </div>
             <div id="contenedor-variantes-edit" class="space-y-2"></div>
+            <button type="button" onclick="agregarFilaVariante('contenedor-variantes-edit', 'edit')" class="w-full py-2 mt-1 rounded-xl border border-dashed border-sky-500/50 bg-sky-950/20 hover:bg-sky-900/30 text-sky-400 hover:text-sky-300 font-bold flex items-center justify-center gap-1.5 transition">
+              <i class="fa-solid fa-plus-circle"></i> Agregar Variante
+            </button>
           </div>
         </div>
 
@@ -767,7 +819,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
-      getFirestore, collection, onSnapshot, doc, getDoc, setDoc, addDoc, updateDoc, query
+      getFirestore, collection, onSnapshot, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, query
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -800,6 +852,72 @@
     let enfocarInputDisenoId = null;
     let timerResaltado = null;
     let pedidoArrastrandoId = null;
+
+    // PALETA DE COLORES PARA TÉCNICAS
+    const COLORES_TECNICAS = {
+      emerald: {
+        nombre: 'Esmeralda',
+        dot: 'bg-emerald-400',
+        pill: 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50',
+        swatch: 'bg-emerald-500'
+      },
+      blue: {
+        nombre: 'Azul',
+        dot: 'bg-blue-400',
+        pill: 'bg-blue-500/20 text-blue-300 border border-blue-500/50',
+        swatch: 'bg-blue-500'
+      },
+      amber: {
+        nombre: 'Ámbar',
+        dot: 'bg-amber-400',
+        pill: 'bg-amber-500/20 text-amber-300 border border-amber-500/50',
+        swatch: 'bg-amber-500'
+      },
+      purple: {
+        nombre: 'Morado',
+        dot: 'bg-purple-400',
+        pill: 'bg-purple-500/20 text-purple-300 border border-purple-500/50',
+        swatch: 'bg-purple-500'
+      },
+      rose: {
+        nombre: 'Rosa',
+        dot: 'bg-rose-400',
+        pill: 'bg-rose-500/20 text-rose-300 border border-rose-500/50',
+        swatch: 'bg-rose-500'
+      },
+      cyan: {
+        nombre: 'Cian',
+        dot: 'bg-cyan-400',
+        pill: 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/50',
+        swatch: 'bg-cyan-500'
+      },
+      orange: {
+        nombre: 'Naranja',
+        dot: 'bg-orange-400',
+        pill: 'bg-orange-500/20 text-orange-300 border border-orange-500/50',
+        swatch: 'bg-orange-500'
+      },
+      lime: {
+        nombre: 'Lima',
+        dot: 'bg-lime-400',
+        pill: 'bg-lime-500/20 text-lime-300 border border-lime-500/50',
+        swatch: 'bg-lime-500'
+      }
+    };
+
+    const COLORES_DEFAULT_POR_NOMBRE = {
+      'dtf textil': 'emerald',
+      'dtg': 'blue',
+      'bordado directo': 'amber',
+      'dtf + bordado': 'purple',
+      'parche dtf / bordado': 'rose',
+      'serigrafía': 'cyan',
+      'sublimación': 'orange',
+      'vinil textil': 'lime'
+    };
+
+    let colorNuevaTecnicaNuevo = 'purple';
+    let colorNuevaTecnicaEdit = 'purple';
 
     // ESTADO DEL CALENDARIO MENSUAL
     let lineaCalendarioActual = 'dtf'; // 'dtf' | 'bordado'
@@ -845,7 +963,7 @@
       }
     });
 
-    // OYENTE: TÉCNICAS
+    // OYENTE: TÉCNICAS Y COLORES
     onSnapshot(query(tecnicasRef), (snapshot) => {
       tecnicas = [];
       snapshot.forEach((docSnap) => {
@@ -855,28 +973,87 @@
         inicializarTecnicasBase();
       } else {
         actualizarSelectsTecnicas();
+        renderizarTaller();
       }
     });
 
     async function inicializarTecnicasBase() {
       const baseTecnicas = [
-        "DTF Textil",
-        "DTG",
-        "Bordado Directo",
-        "DTF + Bordado",
-        "Parche DTF / Bordado",
-        "Serigrafía",
-        "Sublimación",
-        "Vinil Textil"
+        { nombre: "DTF Textil", color: "emerald" },
+        { nombre: "DTG", color: "blue" },
+        { nombre: "Bordado Directo", color: "amber" },
+        { nombre: "DTF + Bordado", color: "purple" },
+        { nombre: "Parche DTF / Bordado", color: "rose" },
+        { nombre: "Serigrafía", color: "cyan" },
+        { nombre: "Sublimación", color: "orange" },
+        { nombre: "Vinil Textil", color: "lime" }
       ];
-      for (const nombre of baseTecnicas) {
-        await addDoc(tecnicasRef, { nombre });
+      for (const item of baseTecnicas) {
+        await addDoc(tecnicasRef, item);
       }
     }
 
+    function obtenerEstiloTecnica(nombreTecnica) {
+      const buscado = (nombreTecnica || '').trim().toLowerCase();
+      const encontrada = tecnicas.find(t => (t.nombre || '').trim().toLowerCase() === buscado);
+      let claveColor = encontrada && encontrada.color ? encontrada.color : COLORES_DEFAULT_POR_NOMBRE[buscado];
+      if (!claveColor || !COLORES_TECNICAS[claveColor]) claveColor = 'blue';
+      return {
+        clave: claveColor,
+        ...COLORES_TECNICAS[claveColor],
+        docId: encontrada ? encontrada.id : null
+      };
+    }
+
+    function renderizarControlesColorTecnica(modo) {
+      const select = document.getElementById(modo === 'nuevo' ? 'input-tecnica' : 'edit-tecnica');
+      const dot = document.getElementById(modo === 'nuevo' ? 'dot-tecnica-nuevo' : 'dot-tecnica-edit');
+      const contSwatches = document.getElementById(modo === 'nuevo' ? 'swatches-tecnica-nuevo' : 'swatches-tecnica-edit');
+      if (!select || !dot || !contSwatches) return;
+
+      const nombreActual = select.value;
+      if (!nombreActual || nombreActual === '__NUEVA__') return;
+
+      const estilo = obtenerEstiloTecnica(nombreActual);
+      dot.className = `w-2.5 h-2.5 rounded-full ${estilo.dot} shrink-0 shadow`;
+
+      contSwatches.innerHTML = Object.entries(COLORES_TECNICAS).map(([key, cfg]) => {
+        const activo = key === estilo.clave;
+        return `
+          <button type="button" onclick="window.asignarColorATecnicaActual('${modo}', '${key}')"
+            title="Asignar color ${cfg.nombre} a ${nombreActual}"
+            class="w-4 h-4 rounded-full ${cfg.swatch} transition transform ${activo ? 'ring-2 ring-white scale-110' : 'opacity-65 hover:opacity-100 hover:scale-105'}">
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.asignarColorATecnicaActual = async function(modo, claveColor) {
+      const select = document.getElementById(modo === 'nuevo' ? 'input-tecnica' : 'edit-tecnica');
+      if (!select) return;
+      const nombreTecnica = select.value;
+      if (!nombreTecnica || nombreTecnica === '__NUEVA__') return;
+
+      const encontrada = tecnicas.find(t => t.nombre.toLowerCase() === nombreTecnica.toLowerCase());
+      try {
+        if (encontrada) {
+          await updateDoc(doc(db, "tecnicas", encontrada.id), { color: claveColor });
+        } else {
+          await addDoc(tecnicasRef, { nombre: nombreTecnica, color: claveColor });
+        }
+      } catch (err) {
+        console.error("Error al actualizar color de técnica:", err);
+      }
+    };
+
     function actualizarSelectsTecnicas() {
-      const selects = [document.getElementById('input-tecnica'), document.getElementById('edit-tecnica')];
-      selects.forEach(select => {
+      const configs = [
+        { selectId: 'input-tecnica', modo: 'nuevo' },
+        { selectId: 'edit-tecnica', modo: 'edit' }
+      ];
+
+      configs.forEach(({ selectId, modo }) => {
+        const select = document.getElementById(selectId);
         if (!select) return;
         const valorPrevio = select.value;
         select.innerHTML = '';
@@ -885,47 +1062,108 @@
           const opt = document.createElement('option');
           opt.value = t.nombre;
           opt.textContent = t.nombre;
+          opt.className = 'bg-slate-900 text-white';
           select.appendChild(opt);
         });
 
         const optNueva = document.createElement('option');
         optNueva.value = "__NUEVA__";
         optNueva.textContent = "➕ Otra / Nueva técnica...";
-        optNueva.className = "text-sky-400 font-bold";
+        optNueva.className = "bg-slate-900 text-sky-400 font-bold";
         select.appendChild(optNueva);
 
-        if (valorPrevio && valorPrevio !== "__NUEVA__") {
+        if (valorPrevio && valorPrevio !== "__NUEVA__" && tecnicas.some(t => t.nombre === valorPrevio)) {
           select.value = valorPrevio;
         } else if (tecnicas.some(t => t.nombre === 'DTF Textil')) {
           select.value = 'DTF Textil';
         }
+
+        renderizarControlesColorTecnica(modo);
       });
     }
 
-    window.verificarNuevaTecnica = function(select) {
-      if (select.value === '__NUEVA__') pedirNuevaTecnica(select.id);
+    window.onCambioTecnicaSelect = function(select, modo) {
+      if (select.value === '__NUEVA__') {
+        abrirPanelNuevaTecnica(modo);
+      } else {
+        renderizarControlesColorTecnica(modo);
+      }
     };
 
-    window.pedirNuevaTecnica = async function(selectId) {
-      const nombreNueva = prompt("Escribe el nombre de la nueva técnica de personalización:");
-      if (!nombreNueva || nombreNueva.trim() === '') {
-        const select = document.getElementById(selectId);
-        if (select && select.value === '__NUEVA__') select.value = 'DTF Textil';
+    window.abrirPanelNuevaTecnica = function(modo) {
+      const panel = document.getElementById(`panel-nueva-tecnica-${modo}`);
+      const inputNombre = document.getElementById(`input-nombre-nueva-tecnica-${modo}`);
+      if (!panel || !inputNombre) return;
+
+      inputNombre.value = '';
+      if (modo === 'nuevo') colorNuevaTecnicaNuevo = 'purple';
+      else colorNuevaTecnicaEdit = 'purple';
+
+      renderizarSwatchesNuevaTecnica(modo);
+      panel.classList.remove('hidden');
+      inputNombre.focus();
+    };
+
+    window.cerrarPanelNuevaTecnica = function(modo) {
+      const panel = document.getElementById(`panel-nueva-tecnica-${modo}`);
+      if (panel) panel.classList.add('hidden');
+      const select = document.getElementById(modo === 'nuevo' ? 'input-tecnica' : 'edit-tecnica');
+      if (select && select.value === '__NUEVA__') {
+        select.value = tecnicas.some(t => t.nombre === 'DTF Textil') ? 'DTF Textil' : (tecnicas[0]?.nombre || '');
+        renderizarControlesColorTecnica(modo);
+      }
+    };
+
+    function renderizarSwatchesNuevaTecnica(modo) {
+      const cont = document.getElementById(`swatches-nueva-tecnica-${modo}`);
+      if (!cont) return;
+      const colorActual = modo === 'nuevo' ? colorNuevaTecnicaNuevo : colorNuevaTecnicaEdit;
+
+      cont.innerHTML = Object.entries(COLORES_TECNICAS).map(([key, cfg]) => {
+        const activo = key === colorActual;
+        return `
+          <button type="button" onclick="window.seleccionarColorNuevaTecnica('${modo}', '${key}')"
+            title="${cfg.nombre}"
+            class="w-4 h-4 rounded-full ${cfg.swatch} transition transform ${activo ? 'ring-2 ring-white scale-110' : 'opacity-65 hover:opacity-100'}">
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.seleccionarColorNuevaTecnica = function(modo, claveColor) {
+      if (modo === 'nuevo') colorNuevaTecnicaNuevo = claveColor;
+      else colorNuevaTecnicaEdit = claveColor;
+      renderizarSwatchesNuevaTecnica(modo);
+    };
+
+    window.confirmarGuardarNuevaTecnica = async function(modo) {
+      const inputNombre = document.getElementById(`input-nombre-nueva-tecnica-${modo}`);
+      const nombreNueva = (inputNombre ? inputNombre.value : '').trim();
+      if (!nombreNueva) {
+        alert("Escribe el nombre de la nueva técnica.");
         return;
       }
-      const formateado = nombreNueva.trim();
-      const existe = tecnicas.some(t => t.nombre.toLowerCase() === formateado.toLowerCase());
-      if (existe) {
-        const select = document.getElementById(selectId);
-        if (select) select.value = formateado;
-        return;
-      }
+
+      const colorElegido = modo === 'nuevo' ? colorNuevaTecnicaNuevo : colorNuevaTecnicaEdit;
+      const existente = tecnicas.find(t => t.nombre.toLowerCase() === nombreNueva.toLowerCase());
+
       try {
-        await addDoc(tecnicasRef, { nombre: formateado });
+        if (existente) {
+          await updateDoc(doc(db, "tecnicas", existente.id), { color: colorElegido });
+        } else {
+          await addDoc(tecnicasRef, { nombre: nombreNueva, color: colorElegido });
+        }
+
+        const panel = document.getElementById(`panel-nueva-tecnica-${modo}`);
+        if (panel) panel.classList.add('hidden');
+
         setTimeout(() => {
-          const select = document.getElementById(selectId);
-          if (select) select.value = formateado;
-        }, 300);
+          const select = document.getElementById(modo === 'nuevo' ? 'input-tecnica' : 'edit-tecnica');
+          if (select) {
+            select.value = existente ? existente.nombre : nombreNueva;
+            renderizarControlesColorTecnica(modo);
+          }
+        }, 250);
       } catch (err) {
         console.error("Error al guardar nueva técnica:", err);
       }
@@ -1667,11 +1905,57 @@
       }
     };
 
-    // VARIANTES DINÁMICAS
+    // ====================================================
+    // VARIANTES DINÁMICAS + COPIAR ÚLTIMA VARIANTE
+    // ====================================================
     window.toggleTallasPendientes = function(checkbox, modo) {
       const contenedor = document.getElementById(modo === 'nuevo' ? 'seccion-variantes-nuevo' : 'seccion-variantes-edit');
       if (checkbox.checked) contenedor.classList.add('hidden');
       else contenedor.classList.remove('hidden');
+    };
+
+    function actualizarBotonCopiarUltimaVariante(contenedorId, modo) {
+      const cont = document.getElementById(contenedorId);
+      if (!cont) return;
+      const filas = cont.querySelectorAll('.fila-variante');
+      filas.forEach((fila, idx) => {
+        const slotCopiar = fila.querySelector('.slot-btn-copiar');
+        if (!slotCopiar) return;
+        if (idx === filas.length - 1) {
+          slotCopiar.innerHTML = `
+            <button type="button" onclick="window.copiarUltimaVariante('${contenedorId}', '${modo}')"
+              class="bg-sky-600/25 hover:bg-sky-600/45 text-sky-300 border border-sky-500/40 px-2 py-1 rounded text-[11px] font-bold inline-flex items-center gap-1 transition shadow-sm"
+              title="Duplicar esta variante abajo para cambiar solo talla o cantidad">
+              <i class="fa-regular fa-copy"></i> Copiar
+            </button>
+          `;
+        } else {
+          slotCopiar.innerHTML = '';
+        }
+      });
+    }
+
+    window.copiarUltimaVariante = function(contenedorId, modo) {
+      const cont = document.getElementById(contenedorId);
+      if (!cont) return;
+      const filas = cont.querySelectorAll('.fila-variante');
+      if (filas.length === 0) return;
+
+      const ultima = filas[filas.length - 1];
+      const datosCopia = {
+        modelo: ultima.querySelector('.var-modelo-input')?.value || '',
+        color: ultima.querySelector('.var-color-select')?.value || '',
+        talla: ultima.querySelector('.var-talla-select')?.value || 'M',
+        cant: ultima.querySelector('.var-cant')?.value || '',
+        origen: ultima.querySelector('.var-origen-select')?.value || 'comprar',
+        recibidas: 0
+      };
+
+      const nuevaFila = agregarFilaVariante(contenedorId, modo, datosCopia);
+      if (nuevaFila) {
+        const selectTalla = nuevaFila.querySelector('.var-talla-select');
+        if (selectTalla) selectTalla.focus();
+      }
     };
 
     window.agregarFilaVariante = function(contenedorId, modo, datos = { modelo: '', color: '', talla: 'M', cant: '', origen: 'comprar', recibidas: 0 }) {
@@ -1691,11 +1975,11 @@
       const recibidas = datos.recibidas !== undefined ? datos.recibidas : (origenActual === 'cliente' ? (parseInt(datos.cant) || 0) : 0);
 
       const div = document.createElement('div');
-      div.className = 'fila-variante grid grid-cols-12 gap-1.5 items-center bg-slate-800/80 p-2 rounded-lg border border-slate-700/60';
+      div.className = 'fila-variante flex flex-wrap md:flex-nowrap gap-1.5 items-center bg-slate-800/80 p-2 rounded-lg border border-slate-700/60';
       div.dataset.recibidas = recibidas;
 
       div.innerHTML = `
-        <div class="col-span-4 relative prenda-search-wrapper">
+        <div class="w-full md:flex-[3] relative prenda-search-wrapper">
           <input type="text" placeholder="Buscar prenda..." value="${datos.modelo || ''}" 
             onfocus="window.abrirMenuPrendasFila(this)" 
             oninput="window.buscarPrendaEnFila(this)" 
@@ -1703,30 +1987,34 @@
             class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-white font-bold text-xs var-modelo-input focus:border-blue-500 focus:outline-none">
           <div class="prenda-search-results hidden absolute left-0 right-0 top-full mt-1 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl max-h-44 overflow-y-auto z-50 text-xs"></div>
         </div>
-        <select onfocus="window.cargarColoresAlPicar(this)" onclick="window.cargarColoresAlPicar(this)" class="col-span-3 bg-slate-900 border border-slate-700 rounded p-1.5 text-white var-color-select font-medium text-xs focus:border-blue-500 focus:outline-none">
+        <select onfocus="window.cargarColoresAlPicar(this)" onclick="window.cargarColoresAlPicar(this)" class="flex-1 md:flex-[2] bg-slate-900 border border-slate-700 rounded p-1.5 text-white var-color-select font-medium text-xs focus:border-blue-500 focus:outline-none">
           ${opcionesColor}
         </select>
-        <select class="col-span-1 bg-slate-900 border border-slate-700 rounded p-1.5 text-white font-bold text-center text-xs var-talla-select">
+        <select class="w-16 bg-slate-900 border border-slate-700 rounded p-1.5 text-white font-bold text-center text-xs var-talla-select">
           ${opcionesTalla}
         </select>
-        <input type="number" min="1" placeholder="Cant." value="${datos.cant || ''}" oninput="recalcularTotalPrendasFormulario('${modo}')" class="col-span-1 bg-slate-900 border border-slate-700 rounded p-1.5 text-white font-bold text-center text-xs var-cant">
-        <select class="col-span-2 bg-slate-900 border border-slate-700 rounded p-1 text-[11px] font-bold var-origen-select ${origenActual === 'cliente' ? 'text-emerald-400' : 'text-amber-400'}" onchange="this.className = 'col-span-2 bg-slate-900 border border-slate-700 rounded p-1 text-[11px] font-bold var-origen-select ' + (this.value === 'cliente' ? 'text-emerald-400' : 'text-amber-400')">
+        <input type="number" min="1" placeholder="Cant." value="${datos.cant || ''}" oninput="recalcularTotalPrendasFormulario('${modo}')" class="w-14 bg-slate-900 border border-slate-700 rounded p-1.5 text-white font-bold text-center text-xs var-cant">
+        <select class="w-24 bg-slate-900 border border-slate-700 rounded p-1.5 text-[11px] font-bold var-origen-select ${origenActual === 'cliente' ? 'text-emerald-400' : 'text-amber-400'}" onchange="this.className = 'w-24 bg-slate-900 border border-slate-700 rounded p-1.5 text-[11px] font-bold var-origen-select ' + (this.value === 'cliente' ? 'text-emerald-400' : 'text-amber-400')">
           <option value="comprar" class="text-amber-400" ${origenActual === 'comprar' ? 'selected' : ''}>🔴 Comprar</option>
           <option value="cliente" class="text-emerald-400" ${origenActual === 'cliente' ? 'selected' : ''}>🟢 Cliente</option>
         </select>
-        <button type="button" onclick="eliminarFilaVariante(this, '${modo}')" class="col-span-1 text-slate-500 hover:text-rose-400 text-center text-sm font-bold" title="Eliminar">&times;</button>
+        <div class="slot-btn-copiar shrink-0"></div>
+        <button type="button" onclick="eliminarFilaVariante(this, '${contenedorId}', '${modo}')" class="w-6 text-slate-500 hover:text-rose-400 text-center text-sm font-bold shrink-0" title="Eliminar">&times;</button>
       `;
       cont.appendChild(div);
+      actualizarBotonCopiarUltimaVariante(contenedorId, modo);
       recalcularTotalPrendasFormulario(modo);
+      return div;
     };
 
-    window.eliminarFilaVariante = function(btn, modo) {
-      const cont = btn.closest('.space-y-2');
+    window.eliminarFilaVariante = function(btn, contenedorId, modo) {
+      const cont = document.getElementById(contenedorId);
       if (cont && cont.querySelectorAll('.fila-variante').length > 1) {
         btn.closest('.fila-variante').remove();
       } else {
         btn.closest('.fila-variante').querySelectorAll('input, select').forEach(i => i.value = '');
       }
+      actualizarBotonCopiarUltimaVariante(contenedorId, modo);
       recalcularTotalPrendasFormulario(modo);
     };
 
@@ -2088,7 +2376,7 @@
       }
     };
 
-    // VISTA TALLER
+    // VISTA TALLER (CON ETIQUETA DE COLOR POR TÉCNICA)
     function renderizarTaller() {
       const grid = document.getElementById('grid-taller');
       grid.innerHTML = '';
@@ -2117,6 +2405,7 @@
         const linkDisenos = (p.linkDisenos || '').trim();
         const disenoOk = !!p.disenoListo;
         const confirmadoPor = (p.disenoConfirmadoPor || '').replace(/"/g, '&quot;');
+        const estiloTec = obtenerEstiloTecnica(p.tecnica);
 
         const card = document.createElement('div');
         card.id = `card-taller-${p.id}`;
@@ -2147,9 +2436,17 @@
                 </div>
 
                 <div class="flex flex-col items-end gap-1.5">
-                  <span class="text-[11px] px-2 py-0.5 rounded font-bold whitespace-nowrap ${tienePendiente ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-slate-800 text-slate-300'}">
-                    ${tienePendiente ? '⚠️ STOCK PARCIAL' : p.tecnica}
-                  </span>
+                  <div class="flex flex-wrap justify-end items-center gap-1">
+                    <span class="text-[11px] px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap inline-flex items-center gap-1.5 ${estiloTec.pill}">
+                      <span class="w-2 h-2 rounded-full ${estiloTec.dot}"></span>
+                      ${p.tecnica || 'Sin técnica'}
+                    </span>
+                    ${tienePendiente ? `
+                      <span class="text-[10px] px-2 py-0.5 rounded-full font-bold whitespace-nowrap bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                        ⚠️ STOCK
+                      </span>
+                    ` : ''}
+                  </div>
 
                   <button type="button" onclick="window.toggleDisenoListo('${p.id}')" class="text-[11px] px-2.5 py-0.5 rounded font-bold inline-flex items-center gap-1.5 border transition shadow-sm ${
                     disenoOk ? 'bg-emerald-600/25 text-emerald-300 border-emerald-500/60 hover:bg-emerald-600/35' : 'bg-rose-600/25 text-rose-300 border-rose-500/60 hover:bg-rose-600/35'
@@ -2459,10 +2756,12 @@
       imagenesTemporales = [];
       renderizarPreviewsNuevo();
       document.getElementById('form-pedido').reset();
+      cerrarPanelNuevaTecnica('nuevo');
       document.getElementById('check-tallas-pendientes').checked = false;
       document.getElementById('seccion-variantes-nuevo').classList.remove('hidden');
       document.getElementById('contenedor-variantes-nuevo').innerHTML = '';
       agregarFilaVariante('contenedor-variantes-nuevo', 'nuevo');
+      renderizarControlesColorTecnica('nuevo');
       document.getElementById('modal-nuevo-pedido').classList.remove('hidden');
     };
 
@@ -2537,11 +2836,13 @@
       const p = pedidos.find(item => item.id === id);
       if (!p) return;
 
+      cerrarPanelNuevaTecnica('edit');
       document.getElementById('edit-id').value = p.id;
       document.getElementById('modal-editar-subtitulo').innerText = `${p.id} — ${p.cliente}`;
       document.getElementById('edit-cliente').value = p.cliente || '';
       document.getElementById('edit-telefono').value = p.telefono || '';
       document.getElementById('edit-tecnica').value = p.tecnica || 'DTF Textil';
+      renderizarControlesColorTecnica('edit');
       document.getElementById('edit-fecha-entrega').value = p.fechaEntrega || '';
       document.getElementById('edit-ubicaciones').value = p.ubicaciones || '';
       document.getElementById('edit-link-disenos').value = p.linkDisenos || '';
