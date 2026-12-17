@@ -2906,7 +2906,7 @@
       }
     };
 
-    // PAGOS Y COMPROBANTES
+    // PAGOS, COMPROBANTES Y EDICIÓN DE FORMA DE PAGO
     window.abrirModalPagos = function(id) {
       const p = pedidos.find(item => item.id === id);
       if (!p) return;
@@ -2927,11 +2927,22 @@
           const item = document.createElement('div');
           item.className = 'flex justify-between items-center bg-slate-800 p-2 rounded border border-slate-700 gap-2';
           const linkComp = (pago.comprobanteUrl || '').trim();
+          const metodoActual = (pago.metodo || 'Efectivo').toLowerCase();
+
+          const selTransfer = metodoActual.includes('transfer') ? 'selected' : '';
+          const selEfectivo = metodoActual.includes('efectivo') ? 'selected' : '';
+          const selTarjeta = metodoActual.includes('tarjeta') ? 'selected' : '';
 
           item.innerHTML = `
             <div class="flex flex-wrap items-center gap-2">
               <span class="font-bold text-white">$${formatDinero(pago.monto)}</span>
-              <span class="text-[10px] text-slate-400">(${pago.metodo})</span>
+              <select onchange="window.cambiarMetodoPago('${p.id}', ${idx}, this.value)"
+                title="Cambiar forma de pago"
+                class="bg-slate-900 border border-slate-600 hover:border-sky-400 text-slate-200 rounded px-1.5 py-0.5 text-[10px] font-semibold focus:outline-none focus:border-sky-500 cursor-pointer transition">
+                <option value="Efectivo" ${selEfectivo}>Efectivo</option>
+                <option value="Transferencia" ${selTransfer}>Transferencia</option>
+                <option value="Tarjeta" ${selTarjeta}>Tarjeta</option>
+              </select>
               ${linkComp ? `
                 <a href="${linkComp}" target="_blank" rel="noopener noreferrer" class="bg-sky-600/25 hover:bg-sky-600/40 text-sky-300 border border-sky-500/40 px-2 py-0.5 rounded text-[10px] font-bold inline-flex items-center gap-1 transition">
                   <i class="fa-solid fa-image"></i> Ver comprobante
@@ -2958,6 +2969,22 @@
         document.getElementById('input-abono-monto').value = saldo.toString();
       }
       document.getElementById('modal-pagos').classList.remove('hidden');
+    };
+
+    window.cambiarMetodoPago = async function(pedidoId, indexPago, nuevoMetodo) {
+      const p = pedidos.find(item => item.id === pedidoId);
+      if (!p || !p.pagos || !p.pagos[indexPago]) return;
+
+      const pagosActualizados = [...p.pagos];
+      pagosActualizados[indexPago] = { ...pagosActualizados[indexPago], metodo: nuevoMetodo };
+
+      try {
+        await updateDoc(doc(db, "pedidos", pedidoId), { pagos: pagosActualizados });
+      } catch (err) {
+        console.error("Error al actualizar forma de pago:", err);
+        alert("No se pudo actualizar la forma de pago en la nube.");
+        abrirModalPagos(pedidoId);
+      }
     };
 
     window.editarComprobantePago = async function(pedidoId, indexPago) {
