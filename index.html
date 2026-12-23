@@ -1336,7 +1336,7 @@
     };
 
     // ====================================================
-    // LÓGICA DEL CALENDARIO MENSUAL DE PRODUCCIÓN (INCLUYE ENTREGADOS)
+    // LÓGICA DEL CALENDARIO MENSUAL DE PRODUCCIÓN (ENTREGADOS EN GRIS)
     // ====================================================
     function clasificarLineaPedido(pedido) {
       const tec = normalizarTexto(pedido.tecnica);
@@ -1481,11 +1481,14 @@
         }`;
 
         const pastillasHtml = pedidosDia.map(item => {
-          const esHecho = item.estatus === 'Terminado / Por Liquidar' || item.estatus === 'Entregado y Cerrado';
+          const esEntregado = item.estatus === 'Entregado y Cerrado';
+          const esTerminado = item.estatus === 'Terminado / Por Liquidar';
           const tieneTallasPendientes = item.cantResumida === '?';
 
           let estiloPastilla = 'bg-blue-600/25 hover:bg-blue-600/45 text-blue-200 border-blue-500/50';
-          if (esHecho) {
+          if (esEntregado) {
+            estiloPastilla = 'bg-slate-700/60 hover:bg-slate-700 text-slate-300 border-slate-600/80 opacity-85';
+          } else if (esTerminado) {
             estiloPastilla = 'bg-emerald-600/25 hover:bg-emerald-600/45 text-emerald-200 border-emerald-500/50';
           } else if (esVencido) {
             estiloPastilla = 'bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 border-rose-500/60';
@@ -1497,6 +1500,10 @@
             ? `<span class="text-[9px] bg-purple-500/30 text-purple-200 px-1 rounded font-bold shrink-0">Mixto</span>`
             : '';
 
+          const iconoEntregado = esEntregado
+            ? `<i class="fa-solid fa-check text-[9px] text-slate-400 shrink-0"></i>`
+            : '';
+
           return `
             <button type="button"
               draggable="true"
@@ -1504,10 +1511,10 @@
               ondragend="window.terminarArrastrePedido(event)"
               onclick="window.irAFichaTaller('${item.id}')"
               class="w-full text-left px-1.5 py-1 rounded border text-[11px] font-semibold leading-tight flex items-center justify-between gap-1.5 transition shadow-sm cursor-grab active:cursor-grabbing ${estiloPastilla}"
-              title="${item.cliente} — ${item.cantResumida} prendas (${item.tecnica}) · Arrastra para mover de día o clic para ver ficha">
-              <span class="truncate min-w-0">${item.cliente}</span>
+              title="${item.cliente} — ${item.cantResumida} prendas (${item.tecnica})${esEntregado ? ' · Entregado' : ''} · Arrastra para mover de día o clic para ver ficha">
+              <span class="truncate min-w-0 flex items-center gap-1">${iconoEntregado}<span class="truncate">${item.cliente}</span></span>
               <span class="shrink-0 flex items-center gap-1">
-                <strong class="bg-slate-950/50 px-1.5 py-0.2 rounded text-white font-black">${item.cantResumida}</strong>
+                <strong class="${esEntregado ? 'bg-slate-800 text-slate-300' : 'bg-slate-950/50 text-white'} px-1.5 py-0.2 rounded font-black">${item.cantResumida}</strong>
                 ${badgeMixto}
               </span>
             </button>
