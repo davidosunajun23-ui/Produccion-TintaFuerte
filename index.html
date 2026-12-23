@@ -1336,7 +1336,7 @@
     };
 
     // ====================================================
-    // LÓGICA DEL CALENDARIO MENSUAL DE PRODUCCIÓN
+    // LÓGICA DEL CALENDARIO MENSUAL DE PRODUCCIÓN (INCLUYE ENTREGADOS)
     // ====================================================
     function clasificarLineaPedido(pedido) {
       const tec = normalizarTexto(pedido.tecnica);
@@ -1402,8 +1402,9 @@
       ];
       document.getElementById('cal-titulo-mes').innerText = `${mesesNombres[calMesActual]} ${calAnioActual}`;
 
+      // Incluye pedidos Entregados en la cuadrícula mensual; solo excluye Papelera
       const pedidosLinea = pedidos.filter(p => {
-        if (p.estatus === 'Entregado y Cerrado' || p.estatus === 'Cancelado / Papelera') return false;
+        if (p.estatus === 'Cancelado / Papelera') return false;
         const clasif = clasificarLineaPedido(p);
         return lineaCalendarioActual === 'dtf' ? clasif.esDtf : clasif.esBordado;
       });
@@ -1419,13 +1420,17 @@
       pedidosLinea.forEach(p => {
         const clasif = clasificarLineaPedido(p);
         const cant = obtenerCantidadResumidaCalendario(p);
+        const esEntregado = p.estatus === 'Entregado y Cerrado';
 
-        if (!p.disenoListo) {
+        // Los entregados no ensucian las listas laterales de pendientes
+        if (!esEntregado && !p.disenoListo) {
           sinDisenoLista.push({ ...p, esMixto: clasif.esMixto, cantResumida: cant });
         }
 
         if (!p.fechaEntrega || p.fechaEntrega.trim() === '') {
-          sinFechaLista.push({ ...p, esMixto: clasif.esMixto, cantResumida: cant });
+          if (!esEntregado) {
+            sinFechaLista.push({ ...p, esMixto: clasif.esMixto, cantResumida: cant });
+          }
         } else {
           if (!mapaPorFecha[p.fechaEntrega]) mapaPorFecha[p.fechaEntrega] = [];
           mapaPorFecha[p.fechaEntrega].push({ ...p, esMixto: clasif.esMixto, cantResumida: cant });
@@ -1476,11 +1481,11 @@
         }`;
 
         const pastillasHtml = pedidosDia.map(item => {
-          const esTerminado = item.estatus === 'Terminado / Por Liquidar';
+          const esHecho = item.estatus === 'Terminado / Por Liquidar' || item.estatus === 'Entregado y Cerrado';
           const tieneTallasPendientes = item.cantResumida === '?';
 
           let estiloPastilla = 'bg-blue-600/25 hover:bg-blue-600/45 text-blue-200 border-blue-500/50';
-          if (esTerminado) {
+          if (esHecho) {
             estiloPastilla = 'bg-emerald-600/25 hover:bg-emerald-600/45 text-emerald-200 border-emerald-500/50';
           } else if (esVencido) {
             estiloPastilla = 'bg-rose-600/30 hover:bg-rose-600/50 text-rose-200 border-rose-500/60';
